@@ -1,11 +1,5 @@
 # Render Blueprint for RSR TECH EXAM
-# Deploy at https://dashboard.render.com -> New -> Blueprint
-
-databases:
-  - name: rsr-tech-analytics-pg
-    databaseName: rsr_tech_analytics
-    user: rsr_pg_user
-    plan: free
+# Deploy at https://dashboard.render.com -> Blueprint -> Manual Sync
 
 services:
   # 1. PHP 8.4 Administration & Reporting Service
@@ -20,39 +14,29 @@ services:
       - key: PORT
         value: "8000"
       - key: PG_HOST
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: host
+        sync: false
       - key: PG_PORT
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: port
+        value: "5432"
       - key: PG_DATABASE
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: database
+        value: "rsr_tech_analytics"
       - key: PG_USER
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: user
+        sync: false
       - key: PG_PASSWORD
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: password
+        sync: false
+      - key: PG_SSL
+        value: "true"
       - key: MYSQL_HOST
         sync: false
       - key: MYSQL_PORT
         value: "15301"
       - key: MYSQL_DATABASE
         value: "rsr_tech_exam"
-      - key: MYSQL_SSL
-        value: "true"
-      - key: PG_SSL
-        value: "true"
       - key: MYSQL_USER
         sync: false
       - key: MYSQL_PASSWORD
         sync: false
+      - key: MYSQL_SSL
+        value: "true"
       - key: INTERNAL_SERVICE_TOKEN
         sync: false
       - key: INTERNAL_HMAC_SECRET
@@ -77,25 +61,17 @@ services:
       - key: CORS_ORIGIN
         value: "*"
       - key: PG_HOST
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: host
+        sync: false
       - key: PG_PORT
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: port
+        value: "5432"
       - key: PG_DATABASE
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: database
+        value: "rsr_tech_analytics"
       - key: PG_USER
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: user
+        sync: false
       - key: PG_PASSWORD
-        fromDatabase:
-          name: rsr-tech-analytics-pg
-          property: password
+        sync: false
+      - key: PG_SSL
+        value: "true"
       - key: PHP_SERVICE_URL
         value: https://rsr-tech-exam-php.onrender.com
       - key: MYSQL_HOST
@@ -104,14 +80,12 @@ services:
         value: "15301"
       - key: MYSQL_DATABASE
         value: "rsr_tech_exam"
-      - key: MYSQL_SSL
-        value: "true"
-      - key: PG_SSL
-        value: "true"
       - key: MYSQL_USER
         sync: false
       - key: MYSQL_PASSWORD
         sync: false
+      - key: MYSQL_SSL
+        value: "true"
       - key: INTERNAL_SERVICE_TOKEN
         sync: false
       - key: INTERNAL_HMAC_SECRET
