@@ -110,14 +110,16 @@ async function startOrResumeAttempt(req, res) {
       }
     }
 
-    // Check attempt limit
+    // Check attempt limit & permanent single-attempt enforcement
     const [countRows] = await mysqlPool.query(
-      `SELECT COUNT(*) AS cnt FROM exam_attempts WHERE examination_id = ? AND student_id = ?`,
+      `SELECT COUNT(*) AS cnt, MAX(status) AS last_status FROM exam_attempts WHERE examination_id = ? AND student_id = ?`,
       [examId, studentId]
     );
     const attemptsUsed = countRows[0].cnt;
     if (attemptsUsed >= exam.attempt_limit) {
-      return res.status(400).json({ error: `Attempt limit (${exam.attempt_limit}) reached for this examination` });
+      return res.status(403).json({
+        error: `Single-attempt policy: you have already used your allowed attempt (${attemptsUsed}/${exam.attempt_limit}) for this examination.`,
+      });
     }
 
     const [eqRows] = await mysqlPool.query(
@@ -131,15 +133,17 @@ async function startOrResumeAttempt(req, res) {
       questionIds = shuffleArray(questionIds);
     }
 
+    const singleLock = (exam.attempt_limit === 1 || exam.is_master_exam) ? 1 : null;
     const [ins] = await mysqlPool.query(
       `INSERT INTO exam_attempts (
-        examination_id, student_id, attempt_number, status, question_order_json,
+        examination_id, student_id, attempt_number, single_attempt_lock, status, question_order_json,
         started_at, expires_at, total_questions, total_marks, ip_address, user_agent
-      ) VALUES (?, ?, ?, 'in_progress', ?, NOW(), DATE_ADD(NOW(), INTERVAL ? MINUTE), ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, 'in_progress', ?, NOW(), DATE_ADD(NOW(), INTERVAL ? MINUTE), ?, ?, ?, ?)`,
       [
         examId,
         studentId,
         attemptsUsed + 1,
+        singleLock,
         JSON.stringify(questionIds),
         exam.duration_minutes,
         questionIds.length,
@@ -190,8 +194,11 @@ async function evaluateAttemptInternal(attemptId, status = 'submitted') {
       : attempt.question_order_json;
 
     const [questions] = await conn.query(
-      `SELECT id, question_format, marks, negative_marks FROM questions WHERE id IN (?)`,
-      [questionOrder]
+      `SELECT q.id, q.question_format, COALESCE(eq.marks_override, q.marks) AS marks, q.negative_marks
+       FROM questions q
+       LEFT JOIN examination_questions eq ON eq.question_id = q.id AND eq.examination_id = ?
+       WHERE q.id IN (?)`,
+      [attempt.examination_id, questionOrder]
     );
     const [options] = await conn.query(
       `SELECT id, question_id, is_correct FROM question_options WHERE question_id IN (?)`,
@@ -394,12 +401,14 @@ async function getAttemptSession(req, res) {
     const isFinished = attempt.status !== 'in_progress';
     const [questions] = await mysqlPool.query(
       `SELECT q.id, q.difficulty, q.question_format, q.title, q.statement, q.code_snippet, q.image_url,
-              q.marks, q.negative_marks, t.name AS topic_name
+              COALESCE(eq.marks_override, q.marks) AS marks, q.negative_marks, t.name AS topic_name, pc.name AS category_name
               ${isFinished && attempt.show_explanations ? ', q.explanation' : ''}
        FROM questions q
        JOIN topics t ON t.id = q.topic_id
+       JOIN programming_categories pc ON pc.id = q.category_id
+       LEFT JOIN examination_questions eq ON eq.question_id = q.id AND eq.examination_id = ?
        WHERE q.id IN (?)`,
-      [questionOrder]
+      [attempt.examination_id, questionOrder]
     );
 
     const [options] = await mysqlPool.query(

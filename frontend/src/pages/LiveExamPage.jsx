@@ -209,10 +209,26 @@ export default function LiveExamPage() {
               {violationWarning}
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <span className="badge badge-purple">
-              QUESTION {String(currentIndex + 1).padStart(2, '0')} / {questions.length} &bull; {currentQ.difficulty} &bull; {currentQ.marks} Marks
-            </span>
+          {remainingSeconds > 0 && remainingSeconds <= 900 && (
+            <div
+              className={`badge ${remainingSeconds <= 60 ? 'badge-red' : 'badge-amber'}`}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, marginBottom: 12 }}
+            >
+              {remainingSeconds <= 60
+                ? 'Final Warning: Less than 1 minute remaining! Exam will auto-submit at 00:00.'
+                : remainingSeconds <= 300
+                ? 'Time Alert: Less than 5 minutes remaining.'
+                : 'Time Reminder: Less than 15 minutes remaining.'}
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="badge badge-purple">
+                QUESTION {String(currentIndex + 1).padStart(2, '0')} / {questions.length}
+              </span>
+              {currentQ.category_name && <span className="badge badge-blue">{currentQ.category_name}</span>}
+              <span className="badge badge-gray">{currentQ.difficulty} &bull; {currentQ.marks} Mark</span>
+            </div>
             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{saving ? 'Auto-saving...' : 'Saved'}</span>
           </div>
 
