@@ -97,10 +97,7 @@ services:
           name: rsr-tech-analytics-pg
           property: password
       - key: PHP_SERVICE_URL
-        fromService:
-          type: web
-          name: rsr-tech-exam-php
-          envVarKey: RENDER_EXTERNAL_URL
+        value: https://rsr-tech-exam-php.onrender.com
       - key: MYSQL_HOST
         sync: false
       - key: MYSQL_PORT
@@ -129,7 +126,7 @@ services:
     staticPublishPath: dist
     routes:
       - type: rewrite
-        source: /*
+        source: "/*"
         destination: /index.html
     envVars:
       - key: VITE_API_URL
