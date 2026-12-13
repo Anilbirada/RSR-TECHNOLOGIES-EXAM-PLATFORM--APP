@@ -1,0 +1,280 @@
+/* DSATM Institutional Two-Column Login & Animated Background */
+.dsatm-login-page {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(circle at 12% 16%, rgba(59, 130, 246, 0.14), transparent 44%),
+    radial-gradient(circle at 88% 20%, rgba(124, 58, 237, 0.14), transparent 44%),
+    linear-gradient(160deg, #ffffff 0%, #f1f5ff 50%, #f3efff 100%);
+}
+
+.dsatm-bg-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.dsatm-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: url('/assets/academic-grid.svg');
+  background-size: 120px 120px;
+  opacity: 0.85;
+}
+
+.dsatm-wave {
+  position: absolute;
+  left: -8%;
+  bottom: -2%;
+  width: 116%;
+  height: 300px;
+  background: url('/assets/tech-waves.svg') no-repeat bottom center / cover;
+  animation: dsatmWaveDrift 18s ease-in-out infinite alternate;
+}
+
+.dsatm-wave-secondary {
+  bottom: -6%;
+  opacity: 0.65;
+  animation: dsatmWaveDrift 24s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes dsatmWaveDrift {
+  0% { transform: translateX(-2%) translateY(0); }
+  100% { transform: translateX(2%) translateY(-10px); }
+}
+
+.dsatm-particle {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.55) 0%, rgba(37, 99, 235, 0) 72%);
+  animation: dsatmParticleFloat 10s ease-in-out infinite;
+}
+
+@keyframes dsatmParticleFloat {
+  0%, 100% { transform: translateY(0) scale(0.95); opacity: 0.45; }
+  50% { transform: translateY(-18px) scale(1.2); opacity: 0.9; }
+}
+
+/* Top Institutional Branding Header */
+.dsatm-top-header {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 20px 24px 12px;
+  display: flex;
+  justify-content: center;
+}
+
+.dsatm-brand-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 10px 30px rgba(37, 99, 235, 0.08);
+  animation: dsatmFadeDown 0.7s ease-out both;
+}
+
+@keyframes dsatmFadeDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dsatm-crest-img {
+  width: 72px;
+  height: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.dsatm-college-title {
+  margin: 0;
+  font-size: clamp(14px, 1.8vw, 19px);
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+}
+
+.dsatm-college-title .dsatm-red {
+  color: #dc2626;
+}
+
+.dsatm-college-motto {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #4f46e5;
+}
+
+/* Balanced Two-Column Main Area */
+.dsatm-split-main {
+  position: relative;
+  z-index: 2;
+  max-width: 1240px;
+  width: 100%;
+  margin: 12px auto 24px;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 32px;
+  align-items: center;
+}
+
+/* Left Showcase Column */
+.dsatm-showcase-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dsatm-campus-card {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 20px 44px rgba(37, 99, 235, 0.14);
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  align-items: stretch;
+}
+
+.dsatm-campus-photo-wrap {
+  position: relative;
+  overflow: hidden;
+  min-height: 280px;
+}
+
+.dsatm-campus-photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  animation: dsatmPhotoFloat 16s ease-in-out infinite alternate;
+}
+
+@keyframes dsatmPhotoFloat {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.04); }
+}
+
+.dsatm-tech-panel {
+  padding: 20px;
+  background: linear-gradient(145deg, #1d4ed8 0%, #5b21b6 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dsatm-tech-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dsatm-tech-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 12.5px;
+  font-weight: 700;
+  backdrop-filter: blur(4px);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.dsatm-tech-pill:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.dsatm-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 12px;
+  color: #e0e7ff;
+}
+
+/* Right Login Card Column */
+.dsatm-login-col {
+  display: flex;
+  justify-content: center;
+}
+
+.dsatm-login-card {
+  width: 100%;
+  max-width: 470px;
+  padding: 28px 30px;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.12);
+}
+
+/* Bottom Institutional Footer */
+.dsatm-bottom-bar {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  background: linear-gradient(90deg, #1d4ed8 0%, #4338ca 55%, #6d28d9 100%);
+  color: #ffffff;
+  padding: 12px 24px;
+}
+
+.dsatm-bottom-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 1024px) {
+  .dsatm-split-main {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .dsatm-login-col { order: -1; }
+}
+
+@media (max-width: 640px) {
+  .dsatm-top-header { padding: 14px 14px 8px; }
+  .dsatm-brand-banner { padding: 10px 14px; gap: 12px; }
+  .dsatm-crest-img { width: 54px; }
+  .dsatm-split-main { padding: 0 14px; }
+  .dsatm-campus-card { grid-template-columns: 1fr; }
+  .dsatm-campus-photo-wrap { min-height: 200px; max-height: 240px; }
+  .dsatm-login-card { padding: 22px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dsatm-wave,
+  .dsatm-wave-secondary,
+  .dsatm-particle,
+  .dsatm-brand-banner,
+  .dsatm-campus-photo-wrap img {
+    animation: none !important;
+  }
+}

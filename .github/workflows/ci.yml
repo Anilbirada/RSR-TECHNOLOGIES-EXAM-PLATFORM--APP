@@ -1,0 +1,40 @@
+name: RSR TECH EXAM CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, pdo_pgsql
+
+      - name: Install & Test Express API
+        working-directory: backend-express
+        run: |
+          npm ci
+          node --check src/server.js
+
+      - name: Lint PHP Backend
+        run: |
+          find backend-php -name "*.php" -print0 | xargs -0 -n1 php -l
+
+      - name: Build React Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build

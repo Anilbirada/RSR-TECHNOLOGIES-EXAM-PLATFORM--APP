@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+vendor/
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+*.pem
+*.key
+
+# Builds & Logs
+frontend/dist/
+logs/
+*.log
+.local-db/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

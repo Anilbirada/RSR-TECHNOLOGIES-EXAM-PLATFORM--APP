@@ -1,0 +1,315 @@
+/* Enterprise Clean White & Glass Two-Column Authentication UI */
+.auth-enterprise-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(circle at 8% 8%, rgba(37, 99, 235, 0.05), transparent 36%),
+    radial-gradient(circle at 92% 12%, rgba(124, 58, 237, 0.05), transparent 36%),
+    #f8fafc;
+  color: #0f172a;
+  overflow-x: hidden;
+}
+
+.auth-header {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid #e2e8f0;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.auth-header-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.auth-dual-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.auth-inst-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 16px;
+  border-left: 1px solid #e2e8f0;
+}
+
+.auth-inst-block img {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+}
+
+/* Main Two-Column Stage */
+.auth-main-grid {
+  max-width: 1320px;
+  width: 100%;
+  margin: 28px auto;
+  padding: 0 24px;
+  display: grid;
+  grid-template-columns: 1.08fr 0.92fr;
+  gap: 36px;
+  align-items: center;
+}
+
+/* Left Section: Technology Experience */
+.auth-tech-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-video-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0f172a;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(37, 99, 235, 0.08);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.auth-video-frame:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 26px 60px rgba(37, 99, 235, 0.18);
+}
+
+.auth-video-frame video,
+.auth-video-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.auth-tech-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.auth-tech-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1e293b;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.auth-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.auth-highlight-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+/* 3D Flip Card System */
+.liquid-flip-scene {
+  perspective: 1600px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.liquid-flip-card {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid;
+}
+
+.liquid-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.liquid-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 22px;
+  padding: 28px 30px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 22px 54px rgba(15, 23, 42, 0.09);
+  backdrop-filter: blur(16px);
+}
+
+.liquid-face-back {
+  transform: rotateY(180deg);
+}
+
+.liquid-flip-card.is-flipped .liquid-face-front {
+  pointer-events: none;
+}
+
+.liquid-flip-card:not(.is-flipped) .liquid-face-back {
+  pointer-events: none;
+}
+
+/* Liquid Button System */
+.liquid-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  border: 1px solid transparent;
+  transition: transform 0.18s ease, box-shadow 0.22s ease;
+  user-select: none;
+}
+
+.liquid-btn-md { padding: 11px 18px; font-size: 14px; }
+.liquid-btn-sm { padding: 7px 13px; font-size: 12.5px; }
+
+.liquid-btn-primary {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 50%, #7c3aed 100%);
+  background-size: 180% 180%;
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
+}
+
+.liquid-btn-primary:hover:not(:disabled) {
+  background-position: 100% 50%;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(79, 70, 229, 0.32);
+}
+
+.liquid-btn-glass {
+  background: #ffffff;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+.liquid-btn-glass:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #6366f1;
+  transform: translateY(-1px);
+}
+
+.liquid-btn:active:not(:disabled) { transform: scale(0.98); }
+.liquid-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.liquid-btn-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    120px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.34),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.liquid-btn:hover .liquid-btn-shine { opacity: 1; }
+
+.liquid-btn-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.liquid-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  animation: liquidSpin 0.7s linear infinite;
+}
+
+@keyframes liquidSpin { to { transform: rotate(360deg); } }
+
+.strength-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.strength-fill {
+  height: 100%;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+/* Footer */
+.auth-footer {
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  padding: 16px 24px;
+}
+
+.auth-footer-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+@media (max-width: 1024px) {
+  .auth-main-grid { grid-template-columns: 1fr; gap: 24px; }
+  .liquid-flip-scene { order: -1; }
+}
+
+@media (max-width: 768px) {
+  .auth-header-inner, .auth-main-grid { padding: 12px 16px; }
+  .auth-inst-block { border-left: none; padding-left: 0; }
+  .auth-highlights-grid { grid-template-columns: 1fr; }
+  .liquid-face { padding: 22px 18px; }
+  .liquid-flip-card { transition: opacity 0.25s ease; }
+  .liquid-flip-card.is-flipped { transform: none; }
+  .liquid-flip-card.is-flipped .liquid-face-front { display: none; }
+  .liquid-flip-card:not(.is-flipped) .liquid-face-back { display: none; transform: none; }
+  .liquid-face-back { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-flip-card { transition: none !important; }
+}
