@@ -12,11 +12,15 @@ class Database
         $pass = getenv('MYSQL_PASSWORD') ?: '';
 
         $dsn = "mysql:host={$host};port={$port};dbname={$db};charset=utf8mb4";
-        return new PDO($dsn, $user, $pass, [
+        $opts = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+        ];
+        if (getenv('MYSQL_SSL') === 'true' && defined('PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT')) {
+            $opts[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = false;
+        }
+        return new PDO($dsn, $user, $pass, $opts);
     }
 
     public static function pgsql(): PDO

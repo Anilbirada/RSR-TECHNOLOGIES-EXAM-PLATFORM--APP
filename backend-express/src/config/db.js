@@ -12,6 +12,7 @@ const mysqlPool = mysql.createPool({
   connectionLimit: 40,
   queueLimit: 0,
   timezone: 'Z',
+  ...(process.env.MYSQL_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 const pgPool = new Pool({
@@ -22,6 +23,7 @@ const pgPool = new Pool({
   database: env.pg.database,
   max: 10,
   idleTimeoutMillis: 30000,
+  ...(process.env.PG_SSL === 'true' ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 async function checkDatabases() {

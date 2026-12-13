@@ -42,9 +42,13 @@ services:
       - key: MYSQL_HOST
         sync: false
       - key: MYSQL_PORT
-        value: "3306"
+        value: "15301"
       - key: MYSQL_DATABASE
         value: "rsr_tech_exam"
+      - key: MYSQL_SSL
+        value: "true"
+      - key: PG_SSL
+        value: "true"
       - key: MYSQL_USER
         sync: false
       - key: MYSQL_PASSWORD
@@ -100,9 +104,13 @@ services:
       - key: MYSQL_HOST
         sync: false
       - key: MYSQL_PORT
-        value: "3306"
+        value: "15301"
       - key: MYSQL_DATABASE
         value: "rsr_tech_exam"
+      - key: MYSQL_SSL
+        value: "true"
+      - key: PG_SSL
+        value: "true"
       - key: MYSQL_USER
         sync: false
       - key: MYSQL_PASSWORD
