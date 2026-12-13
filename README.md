@@ -2,6 +2,13 @@
 
 Enterprise-grade, full-stack Online Programming Examination & Assessment Platform built with **HTML5, CSS3, JavaScript, React.js, Express.js, PHP 8.5, MySQL 8.0, PostgreSQL 18, Cloud Deployment, and GitHub CI/CD**.
 
+## Live Cloud Deployment (Render)
+- **Live Web Application**: https://rsr-tech-exam-web.onrender.com
+- **Student & Faculty Login**: https://rsr-tech-exam-web.onrender.com/login
+- **Public Certificate Verification**: https://rsr-tech-exam-web.onrender.com/verify-certificate
+- **Express.js API Health**: https://rsr-tech-exam-api.onrender.com/api/v1/health
+- **PHP 8.4 Reporting Service**: https://rsr-tech-exam-php.onrender.com/api/health.php
+
 ## Mandatory Technology Stack
 - **Frontend**: HTML5, CSS3 (Custom Enterprise Design System), JavaScript (ES6+), React.js (Vite)
 - **Primary API & Auth**: Express.js (JWT, RBAC, Exam Engine, Server Timer, Scoring, Audit Logs)
