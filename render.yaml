@@ -1,0 +1,128 @@
+# Render Blueprint for RSR TECH EXAM
+# Deploy at https://dashboard.render.com -> New -> Blueprint
+
+databases:
+  - name: rsr-tech-analytics-pg
+    databaseName: rsr_tech_analytics
+    user: rsr_pg_user
+    plan: free
+
+services:
+  # 1. PHP 8.4 Administration & Reporting Service
+  - type: web
+    name: rsr-tech-exam-php
+    runtime: docker
+    dockerfilePath: ./deployment/Dockerfile.php
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health.php
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: PG_HOST
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: host
+      - key: PG_PORT
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: port
+      - key: PG_DATABASE
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: database
+      - key: PG_USER
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: user
+      - key: PG_PASSWORD
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: password
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: MYSQL_DATABASE
+        value: "rsr_tech_exam"
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: INTERNAL_SERVICE_TOKEN
+        sync: false
+      - key: INTERNAL_HMAC_SECRET
+        sync: false
+
+  # 2. Express.js Primary REST API & Exam Engine
+  - type: web
+    name: rsr-tech-exam-api
+    runtime: node
+    rootDir: backend-express
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 12h
+      - key: CORS_ORIGIN
+        value: "*"
+      - key: PG_HOST
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: host
+      - key: PG_PORT
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: port
+      - key: PG_DATABASE
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: database
+      - key: PG_USER
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: user
+      - key: PG_PASSWORD
+        fromDatabase:
+          name: rsr-tech-analytics-pg
+          property: password
+      - key: PHP_SERVICE_URL
+        fromService:
+          type: web
+          name: rsr-tech-exam-php
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: MYSQL_DATABASE
+        value: "rsr_tech_exam"
+      - key: MYSQL_USER
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: INTERNAL_SERVICE_TOKEN
+        sync: false
+      - key: INTERNAL_HMAC_SECRET
+        sync: false
+
+  # 3. React.js (Vite) Frontend Static Site
+  - type: web
+    name: rsr-tech-exam-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        value: https://rsr-tech-exam-api.onrender.com/api/v1
