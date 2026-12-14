@@ -1,26 +1,46 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, RotateCcw, Award, Clock } from 'lucide-react';
+import {
+  Award,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  TrendingUp,
+} from 'lucide-react';
 import { apiRequest } from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import {
+  DashboardStatCard,
+  EmptyState,
+  GradientButton,
+  LoadingState,
+  PageHeader,
+  SecondaryButton,
+  SectionHeader,
+  StatusBadge,
+} from '../components/EnterpriseUI';
 
 export default function StudentDashboardPage() {
+  const { user } = useAuth();
   const [exams, setExams] = useState([]);
   const [analytics, setAnalytics] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [selectedExam, setSelectedExam] = useState(null);
   const [acceptedInstructions, setAcceptedInstructions] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
-    Promise.all([
-      apiRequest('/student/exams'),
-      apiRequest('/analytics/student'),
-    ])
+    Promise.all([apiRequest('/student/exams'), apiRequest('/analytics/student')])
       .then(([exRes, anRes]) => {
         setExams(exRes.exams || []);
         setAnalytics(anRes);
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, []);
 
   async function startExam(examId) {
@@ -35,105 +55,233 @@ export default function StudentDashboardPage() {
     }
   }
 
+  if (loading) return <LoadingState rows={5} label="Loading student portal..." />;
+
   return (
-    <div>
-      <div className="card-header">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>Student Assessment Portal</h1>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-            Assigned programming examinations, practice tests, and real-time progress
-          </p>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="DSATM • STUDENT ASSESSMENT PORTAL"
+        title={`Welcome, ${user?.full_name || 'Student'}`}
+        subtitle="Access your assigned programming examinations, review rules, track real-time performance, and download verified certificates."
+      />
 
-      {error && <div className="badge badge-red" style={{ marginBottom: 14, padding: '8px 14px' }}>{error}</div>}
-
-      {analytics?.summary && (
-        <div className="grid-kpi">
-          <div className="kpi-card"><div className="kpi-label">Exams Completed</div><div className="kpi-value">{analytics.summary.total_exams}</div></div>
-          <div className="kpi-card"><div className="kpi-label">Exams Passed</div><div className="kpi-value">{analytics.summary.passed_exams}</div></div>
-          <div className="kpi-card"><div className="kpi-label">Average Score</div><div className="kpi-value">{analytics.summary.avg_percentage}%</div></div>
-          <div className="kpi-card"><div className="kpi-label">Best Score</div><div className="kpi-value">{analytics.summary.best_percentage}%</div></div>
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
         </div>
       )}
 
-      <div className="grid-2">
-        {exams.map((ex) => {
-          const attemptsLeft = ex.attempt_limit - ex.attempts_used;
-          return (
-            <article className="card" key={ex.id}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                <div>
-                  <span className="badge badge-blue">{ex.category_name}</span>
-                  {ex.is_practice ? <span className="badge badge-amber" style={{ marginLeft: 8 }}>Practice</span> : null}
-                </div>
-                <span className="badge badge-gray"><Clock size={12} style={{ marginRight: 4 }} /> {ex.duration_minutes} mins</span>
-              </div>
+      {analytics?.summary && (
+        <section className="grid-kpi" aria-label="Student performance summary">
+          <DashboardStatCard
+            label="Exams Completed"
+            value={analytics.summary.total_exams}
+            icon={ClipboardCheck}
+            tone="blue"
+            hint="Submitted assessments"
+          />
+          <DashboardStatCard
+            label="Exams Passed"
+            value={analytics.summary.passed_exams}
+            icon={CheckCircle2}
+            tone="emerald"
+            hint="Qualified for certification"
+          />
+          <DashboardStatCard
+            label="Average Score"
+            value={`${analytics.summary.avg_percentage}%`}
+            icon={TrendingUp}
+            tone="purple"
+            hint="Cumulative accuracy"
+          />
+          <DashboardStatCard
+            label="Best Score"
+            value={`${analytics.summary.best_percentage}%`}
+            icon={Award}
+            tone="amber"
+            hint="Highest recorded attempt"
+          />
+        </section>
+      )}
 
-              <h3 style={{ margin: '12px 0 6px', fontSize: 18 }}>{ex.title}</h3>
-              <p style={{ margin: '0 0 14px', fontSize: 13.5, color: 'var(--text-secondary)' }}>{ex.description}</p>
+      <section>
+        <SectionHeader
+          title="Assigned & Available Examinations"
+          subtitle="Select an active examination to review instructions or resume an in-progress session."
+        />
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 16 }}>
-                <span>Questions: <strong>{ex.total_questions}</strong></span>
-                <span>Total Marks: <strong>{ex.total_marks}</strong></span>
-                <span>Attempts: <strong>{ex.attempts_used} / {ex.attempt_limit}</strong></span>
-              </div>
+        {exams.length === 0 ? (
+          <EmptyState
+            icon={ClipboardCheck}
+            title="No Examinations Assigned Yet"
+            description="Once your institution administrator or mentor assigns an examination to your batch, it will appear here."
+          />
+        ) : (
+          <div className="grid-2">
+            {exams.map((ex) => {
+              const attemptsLeft = ex.attempt_limit - ex.attempts_used;
+              return (
+                <article
+                  className="card"
+                  key={ex.id}
+                  style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}
+                >
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <StatusBadge variant="info">{ex.category_name}</StatusBadge>
+                        {ex.is_master_exam ? (
+                          <StatusBadge variant="purple">
+                            <ShieldCheck size={13} /> Controlled Assessment
+                          </StatusBadge>
+                        ) : null}
+                        {ex.is_practice ? <StatusBadge variant="warning">Practice</StatusBadge> : null}
+                      </div>
+                      <StatusBadge variant="neutral">
+                        <Clock size={13} /> {ex.duration_minutes} mins
+                      </StatusBadge>
+                    </div>
 
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                {ex.active_attempt_id ? (
-                  <button className="btn btn-warning btn-sm" onClick={() => navigate(`/student/exam-session/${ex.active_attempt_id}`)}>
-                    <RotateCcw size={15} /> Resume Interrupted Exam
-                  </button>
-                ) : (
-                  <button
-                    className="btn btn-primary btn-sm"
-                    disabled={attemptsLeft <= 0}
-                    onClick={() => {
-                      if (ex.is_master_exam) navigate(`/student/controlled-exam/${ex.id}`);
-                      else { setSelectedExam(ex); setAcceptedInstructions(false); }
-                    }}
-                  >
-                    <Play size={15} /> {attemptsLeft > 0 ? 'Start Examination' : 'Attempt Limit Reached'}
-                  </button>
-                )}
+                    <h3 className="heading-section" style={{ marginTop: 14 }}>
+                      {ex.title}
+                    </h3>
+                    <p className="text-body" style={{ margin: '8px 0 0' }}>
+                      {ex.description}
+                    </p>
+                  </div>
 
-                {ex.latest_completed_attempt_id && (
-                  <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/student/results/${ex.latest_completed_attempt_id}`)}>
-                    <Award size={15} /> View Latest Result
-                  </button>
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                  <div>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(3, 1fr)',
+                        gap: 10,
+                        padding: '12px 14px',
+                        borderRadius: 12,
+                        background: 'var(--bg-page)',
+                        border: '1px solid var(--border-light)',
+                        marginBottom: 16,
+                        fontSize: 14,
+                      }}
+                    >
+                      <div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>Questions</div>
+                        <strong style={{ color: 'var(--text-primary)' }}>{ex.total_questions}</strong>
+                      </div>
+                      <div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>Total Marks</div>
+                        <strong style={{ color: 'var(--text-primary)' }}>{ex.total_marks}</strong>
+                      </div>
+                      <div>
+                        <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>Attempts</div>
+                        <strong style={{ color: 'var(--text-primary)' }}>
+                          {ex.attempts_used} / {ex.attempt_limit}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                      {ex.active_attempt_id ? (
+                        <button
+                          type="button"
+                          className="btn btn-success btn-sm"
+                          onClick={() => navigate(`/student/exam-session/${ex.active_attempt_id}`)}
+                        >
+                          <RotateCcw size={15} /> Resume Interrupted Exam
+                        </button>
+                      ) : (
+                        <GradientButton
+                          size="sm"
+                          disabled={attemptsLeft <= 0}
+                          onClick={() => {
+                            if (ex.is_master_exam) navigate(`/student/controlled-exam/${ex.id}`);
+                            else {
+                              setSelectedExam(ex);
+                              setAcceptedInstructions(false);
+                            }
+                          }}
+                        >
+                          <Play size={15} /> {attemptsLeft > 0 ? 'Start Examination' : 'Attempt Limit Reached'}
+                        </GradientButton>
+                      )}
+
+                      {ex.latest_completed_attempt_id && (
+                        <SecondaryButton
+                          size="sm"
+                          onClick={() => navigate(`/student/results/${ex.latest_completed_attempt_id}`)}
+                        >
+                          <Award size={15} /> View Latest Result
+                        </SecondaryButton>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {selectedExam && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'grid', placeItems: 'center', zIndex: 60, padding: 16 }}>
-          <div className="card" style={{ maxWidth: 560, width: '100%' }}>
-            <h2 style={{ margin: '0 0 8px', fontSize: 20 }}>{selectedExam.title} — Instructions</h2>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', fontSize: 13, marginBottom: 12 }}>
-              <span className="badge badge-blue">Duration: {selectedExam.duration_minutes} mins</span>
-              <span className="badge badge-purple">Questions: {selectedExam.total_questions}</span>
-              <span className="badge badge-green">Max Marks: {selectedExam.total_marks}</span>
-              <span className="badge badge-amber">Passing: {selectedExam.passing_marks}</span>
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <h2 className="heading-section" style={{ marginBottom: 12 }}>
+              {selectedExam.title} — Instructions
+            </h2>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+              <StatusBadge variant="info">Duration: {selectedExam.duration_minutes} mins</StatusBadge>
+              <StatusBadge variant="purple">Questions: {selectedExam.total_questions}</StatusBadge>
+              <StatusBadge variant="success">Max Marks: {selectedExam.total_marks}</StatusBadge>
+              <StatusBadge variant="warning">Passing: {selectedExam.passing_marks}</StatusBadge>
             </div>
-            <pre style={{ background: 'var(--bg-subtle)', padding: 14, borderRadius: 8, whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 13.5, margin: '0 0 14px' }}>
+            <pre
+              style={{
+                background: 'var(--bg-page)',
+                border: '1px solid var(--border-light)',
+                padding: 16,
+                borderRadius: 12,
+                whiteSpace: 'pre-wrap',
+                fontFamily: 'inherit',
+                fontSize: 14.5,
+                lineHeight: 1.6,
+                margin: '0 0 16px',
+              }}
+            >
               {selectedExam.instructions || 'Read every question carefully. Answers auto-save automatically.'}
             </pre>
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5, marginBottom: 16, cursor: 'pointer' }}>
-              <input type="checkbox" checked={acceptedInstructions} onChange={(e) => setAcceptedInstructions(e.target.checked)} />
+            <label
+              style={{
+                display: 'flex',
+                gap: 10,
+                alignItems: 'center',
+                fontSize: 14.5,
+                fontWeight: 500,
+                marginBottom: 18,
+                cursor: 'pointer',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={acceptedInstructions}
+                onChange={(e) => setAcceptedInstructions(e.target.checked)}
+              />
               <span>I have read and accept the examination instructions.</span>
             </label>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button className="btn btn-secondary btn-sm" onClick={() => setSelectedExam(null)}>Cancel</button>
-              <button className="btn btn-primary btn-sm" disabled={!acceptedInstructions} onClick={() => startExam(selectedExam.id)}>
-                <Play size={14} /> Begin Examination
-              </button>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 12 }}>
+              <SecondaryButton size="sm" onClick={() => setSelectedExam(null)}>
+                Cancel
+              </SecondaryButton>
+              <GradientButton
+                size="sm"
+                disabled={!acceptedInstructions}
+                onClick={() => startExam(selectedExam.id)}
+              >
+                <Play size={15} /> Begin Examination
+              </GradientButton>
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

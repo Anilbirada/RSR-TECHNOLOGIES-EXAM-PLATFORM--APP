@@ -1,6 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Send, Eye } from 'lucide-react';
+import { Eye, Plus, Send } from 'lucide-react';
 import { apiRequest } from '../services/api';
+import {
+  GradientButton,
+  PageHeader,
+  PremiumTable,
+  SecondaryButton,
+  SectionHeader,
+  StatusBadge,
+} from '../components/EnterpriseUI';
 
 export default function ExamsManagementPage() {
   const [exams, setExams] = useState([]);
@@ -91,138 +99,227 @@ export default function ExamsManagementPage() {
     setAttemptsModal({ exam, attempts: data.attempts || [] });
   }
 
-  return (
-    <div>
-      <div className="card-header">
+  const examColumns = [
+    {
+      key: 'title',
+      label: 'Examination Title',
+      render: (ex) => (
         <div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>Examination Creation & Scheduling</h1>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-            Use standardized assessment templates, configure negative marking, and assign to student batches
-          </p>
+          <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{ex.title}</div>
+          <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+            {ex.is_master_exam ? 'Unified Controlled Master Exam' : 'Standard Assessment'}
+          </div>
         </div>
-        <button className="btn btn-primary btn-sm" onClick={() => setShowCreate((s) => !s)}><Plus size={15} /> Create Examination</button>
-      </div>
+      ),
+    },
+    {
+      key: 'category_name',
+      label: 'Category',
+      render: (ex) => <StatusBadge variant="info">{ex.category_name}</StatusBadge>,
+    },
+    { key: 'total_questions', label: 'Questions' },
+    {
+      key: 'duration_minutes',
+      label: 'Duration',
+      render: (ex) => `${ex.duration_minutes} mins`,
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (ex) => (
+        <StatusBadge variant={ex.status === 'published' ? 'success' : 'warning'} dot>
+          {ex.status}
+        </StatusBadge>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      sortable: false,
+      render: (ex) => (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <SecondaryButton size="sm" onClick={() => setAssignTarget(ex)}>
+            <Send size={14} /> Assign Batch
+          </SecondaryButton>
+          <SecondaryButton size="sm" onClick={() => viewAttempts(ex)}>
+            <Eye size={14} /> Attempts
+          </SecondaryButton>
+        </div>
+      ),
+    },
+  ];
 
-      {msg && <div className="badge badge-green" style={{ marginBottom: 14, padding: '8px 14px' }}>{msg}</div>}
-      {err && <div className="badge badge-red" style={{ marginBottom: 14, padding: '8px 14px' }}>{err}</div>}
+  return (
+    <>
+      <PageHeader
+        eyebrow="ASSESSMENT LIFECYCLE"
+        title="Examinations & Templates"
+        subtitle="Create examinations from templates, configure marking rules, assign to student batches, and inspect candidate attempts."
+        actions={
+          <GradientButton size="sm" onClick={() => setShowCreate((s) => !s)}>
+            <Plus size={16} /> Create Examination
+          </GradientButton>
+        }
+      />
+
+      {msg && <div className="alert alert-success">{msg}</div>}
+      {err && <div className="alert alert-danger">{err}</div>}
 
       {showCreate && (
-        <form className="card" style={{ marginBottom: 20 }} onSubmit={handleCreate}>
-          <h3 className="card-title" style={{ marginBottom: 14 }}>Configure New Examination</h3>
-          <div className="form-grid">
+        <section className="card">
+          <SectionHeader title="Configure New Examination" />
+          <form onSubmit={handleCreate} className="form-grid">
             <div className="field">
-              <label>Reuse Assessment Template</label>
-              <select className="select" value={form.template_id} onChange={(e) => applyTemplate(e.target.value)}>
-                <option value="">-- Custom Configuration --</option>
-                {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              <label>Use Template (Optional)</label>
+              <select
+                className="select"
+                value={form.template_id}
+                onChange={(e) => applyTemplate(e.target.value)}
+              >
+                <option value="">Custom Examination</option>
+                {templates.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field">
-              <label>Programming Language</label>
-              <select className="select" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: Number(e.target.value) })}>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <label>Examination Title</label>
+              <input
+                className="input"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                required
+              />
             </div>
             <div className="field">
-              <label>Difficulty Filter</label>
-              <select className="select" value={form.difficulty_filter} onChange={(e) => setForm({ ...form, difficulty_filter: e.target.value })}>
-                {['All', 'Beginner', 'Intermediate', 'Advanced', 'Expert'].map((d) => <option key={d} value={d}>{d}</option>)}
+              <label>Primary Category</label>
+              <select
+                className="select"
+                value={form.category_id}
+                onChange={(e) => setForm({ ...form, category_id: Number(e.target.value) })}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field">
               <label>Total Questions</label>
-              <input className="input" type="number" min={1} max={100} value={form.total_questions} onChange={(e) => setForm({ ...form, total_questions: Number(e.target.value) })} />
+              <input
+                type="number"
+                className="input"
+                min={1}
+                value={form.total_questions}
+                onChange={(e) => setForm({ ...form, total_questions: Number(e.target.value) })}
+              />
             </div>
             <div className="field">
               <label>Duration (Minutes)</label>
-              <input className="input" type="number" min={5} max={180} value={form.duration_minutes} onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })} />
+              <input
+                type="number"
+                className="input"
+                min={5}
+                value={form.duration_minutes}
+                onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) })}
+              />
             </div>
             <div className="field">
               <label>Attempt Limit</label>
-              <input className="input" type="number" min={1} max={10} value={form.attempt_limit} onChange={(e) => setForm({ ...form, attempt_limit: Number(e.target.value) })} />
+              <input
+                type="number"
+                className="input"
+                min={1}
+                value={form.attempt_limit}
+                onChange={(e) => setForm({ ...form, attempt_limit: Number(e.target.value) })}
+              />
             </div>
-          </div>
-
-          <div className="field"><label>Examination Title</label><input className="input" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-
-          <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginBottom: 14, fontSize: 13.5 }}>
-            <label><input type="checkbox" checked={form.negative_marking_enabled} onChange={(e) => setForm({ ...form, negative_marking_enabled: e.target.checked })} /> Negative Marking</label>
-            <label><input type="checkbox" checked={form.randomize_questions} onChange={(e) => setForm({ ...form, randomize_questions: e.target.checked })} /> Randomize Questions</label>
-            <label><input type="checkbox" checked={form.instant_result} onChange={(e) => setForm({ ...form, instant_result: e.target.checked })} /> Instant Result</label>
-            <label><input type="checkbox" checked={form.certificate_enabled} onChange={(e) => setForm({ ...form, certificate_enabled: e.target.checked })} /> Issue Certificate</label>
-            <label><input type="checkbox" checked={form.is_practice} onChange={(e) => setForm({ ...form, is_practice: e.target.checked })} /> Open Practice Test</label>
-          </div>
-
-          <button className="btn btn-primary">Publish Examination</button>
-        </form>
+            <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <SecondaryButton size="sm" onClick={() => setShowCreate(false)}>
+                Cancel
+              </SecondaryButton>
+              <GradientButton type="submit" size="sm">
+                Publish Examination
+              </GradientButton>
+            </div>
+          </form>
+        </section>
       )}
 
+      <section className="card">
+        <SectionHeader title="Configured Examinations" />
+        <PremiumTable
+          columns={examColumns}
+          data={exams}
+          pageSize={10}
+          searchPlaceholder="Search examinations..."
+          emptyTitle="No examinations created yet"
+        />
+      </section>
+
       {assignTarget && (
-        <form className="card" style={{ marginBottom: 20, borderColor: '#2563eb' }} onSubmit={handleAssign}>
-          <h3 className="card-title">Assign "{assignTarget.title}" to Student Batch</h3>
-          <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
-            <select className="select" required value={selectedBatchId} onChange={(e) => setSelectedBatchId(e.target.value)}>
-              <option value="">Select Batch...</option>
-              {batches.map((b) => <option key={b.id} value={b.id}>{b.name} ({b.student_count} students)</option>)}
-            </select>
-            <button className="btn btn-primary btn-sm">Assign & Notify</button>
-            <button className="btn btn-secondary btn-sm" type="button" onClick={() => setAssignTarget(null)}>Cancel</button>
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <h3 className="heading-section" style={{ marginBottom: 12 }}>
+              Assign "{assignTarget.title}" to Batch
+            </h3>
+            <form onSubmit={handleAssign} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div className="field">
+                <label>Select Student Batch</label>
+                <select
+                  className="select"
+                  value={selectedBatchId}
+                  onChange={(e) => setSelectedBatchId(e.target.value)}
+                  required
+                >
+                  <option value="">Choose batch...</option>
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} ({b.department_name || 'Department'})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <SecondaryButton size="sm" onClick={() => setAssignTarget(null)}>
+                  Cancel
+                </SecondaryButton>
+                <GradientButton type="submit" size="sm">
+                  Assign Batch
+                </GradientButton>
+              </div>
+            </form>
           </div>
-        </form>
+        </div>
       )}
 
       {attemptsModal && (
-        <div className="card" style={{ marginBottom: 20 }}>
-          <div className="card-header">
-            <h3 className="card-title">Attempts for {attemptsModal.exam.title}</h3>
-            <button className="btn btn-secondary btn-sm" onClick={() => setAttemptsModal(null)}>Close</button>
-          </div>
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Student</th><th>Batch</th><th>Status</th><th>Score</th><th>Percentage</th><th>Result</th></tr></thead>
-              <tbody>
-                {attemptsModal.attempts.length === 0 ? <tr><td colSpan={6}>No attempts yet.</td></tr> : attemptsModal.attempts.map((a) => (
-                  <tr key={a.id}>
-                    <td>{a.student_name}</td>
-                    <td>{a.batch_name || '-'}</td>
-                    <td><span className="badge badge-blue">{a.status}</span></td>
-                    <td>{a.obtained_marks} / {a.total_marks}</td>
-                    <td>{a.percentage}%</td>
-                    <td><span className={`badge ${a.passed ? 'badge-green' : 'badge-red'}`}>{a.passed ? 'PASS' : 'FAIL'}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card" style={{ maxWidth: 760 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+              <h3 className="heading-section">Attempts — {attemptsModal.exam.title}</h3>
+              <SecondaryButton size="sm" onClick={() => setAttemptsModal(null)}>
+                Close
+              </SecondaryButton>
+            </div>
+            <PremiumTable
+              columns={[
+                { key: 'student_name', label: 'Student' },
+                { key: 'status', label: 'Status', render: (a) => <StatusBadge variant="info">{a.status}</StatusBadge> },
+                { key: 'obtained_marks', label: 'Marks' },
+                { key: 'percentage', label: 'Score %', render: (a) => `${a.percentage ?? 0}%` },
+              ]}
+              data={attemptsModal.attempts}
+              pageSize={8}
+              searchable={false}
+              emptyTitle="No attempts recorded yet"
+            />
           </div>
         </div>
       )}
-
-      <div className="card">
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr><th>Title</th><th>Category</th><th>Config</th><th>Status</th><th>Attempts</th><th>Actions</th></tr>
-            </thead>
-            <tbody>
-              {exams.map((ex) => (
-                <tr key={ex.id}>
-                  <td><strong>{ex.title}</strong>{ex.is_practice ? <span className="badge badge-amber" style={{ marginLeft: 8 }}>Practice</span> : null}</td>
-                  <td><span className="badge badge-blue">{ex.category_name}</span></td>
-                  <td style={{ fontSize: 12.5 }}>{ex.total_questions} Qs &bull; {ex.duration_minutes} mins &bull; {ex.total_marks} marks</td>
-                  <td><span className="badge badge-green">{ex.status}</span></td>
-                  <td>{ex.completed_attempts} completed</td>
-                  <td>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button className="btn btn-secondary btn-sm" onClick={() => setAssignTarget(ex)}><Send size={13} /> Assign</button>
-                      <button className="btn btn-secondary btn-sm" onClick={() => viewAttempts(ex)}><Eye size={13} /> Attempts</button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, CheckCircle2, Search, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Award, CheckCircle2, Search } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import RSRBrandLogo from '../components/RSRBrandLogo';
+import { GradientButton, StatusBadge } from '../components/EnterpriseUI';
 
 export default function VerifyCertificatePage() {
   const [code, setCode] = useState('');
@@ -27,39 +28,59 @@ export default function VerifyCertificatePage() {
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-page)', padding: '48px 20px' }}>
-      <div className="card" style={{ maxWidth: 640, margin: '0 auto', padding: 32 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+      <div className="card" style={{ maxWidth: 680, margin: '0 auto', padding: 32 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 24,
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
           <div>
-            <RSRBrandLogo height={30} maxWidth={165} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-              <Award size={22} color="#2563eb" />
-              <h1 style={{ margin: 0, fontSize: 21 }}>Certificate Verification</h1>
+            <RSRBrandLogo size="md" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12 }}>
+              <Award size={24} color="var(--primary)" />
+              <h1 className="heading-page">Public Certificate Verification</h1>
             </div>
           </div>
-          <Link to="/login" className="btn btn-secondary btn-sm"><ArrowLeft size={14} /> Sign In</Link>
+          <Link to="/login" className="btn btn-secondary btn-sm">
+            <ArrowLeft size={15} /> Sign In
+          </Link>
         </div>
 
-        <form onSubmit={handleVerify} style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+        <form onSubmit={handleVerify} style={{ display: 'flex', gap: 10, marginBottom: 22, flexWrap: 'wrap' }}>
           <input
             className="input"
+            style={{ flex: 1, minWidth: 240 }}
             placeholder="Enter Verification ID or Certificate Number (e.g. RSR-2026-000001)"
             value={code}
             onChange={(e) => setCode(e.target.value)}
             required
           />
-          <button className="btn btn-primary" disabled={loading}>
-            <Search size={16} /> {loading ? 'Checking...' : 'Verify'}
-          </button>
+          <GradientButton type="submit" loading={loading}>
+            <Search size={16} /> Verify Credential
+          </GradientButton>
         </form>
 
-        {error && <div className="badge badge-red" style={{ padding: '10px 14px', borderRadius: 8 }}>{error}</div>}
+        {error && <div className="alert alert-danger">{error}</div>}
 
         {result && (
-          <div style={{ border: '1px solid #6ee7b7', background: '#ecfdf5', borderRadius: 12, padding: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#047857', fontWeight: 700, marginBottom: 12 }}>
-              <CheckCircle2 size={20} /> Authentic Verified Credential
+          <div
+            style={{
+              border: '1.5px solid #6ee7b7',
+              background: '#ecfdf5',
+              borderRadius: 14,
+              padding: 22,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#047857', fontWeight: 800, fontSize: 16, marginBottom: 14 }}>
+              <CheckCircle2 size={21} /> Authentic Verified Credential
+              <StatusBadge variant="success">VALID</StatusBadge>
             </div>
-            <div className="grid-2" style={{ gap: 10, fontSize: 14 }}>
+            <div className="grid-2" style={{ gap: 12, fontSize: 15 }}>
               <div><strong>Student:</strong> {result.student_name}</div>
               <div><strong>Institution:</strong> {result.institution_name || 'RSR TECH Global'}</div>
               <div><strong>Examination:</strong> {result.examination_title}</div>

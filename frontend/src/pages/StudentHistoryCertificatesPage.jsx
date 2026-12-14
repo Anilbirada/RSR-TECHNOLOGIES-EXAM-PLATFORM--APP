@@ -1,9 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Printer } from 'lucide-react';
+import { Award, Printer, Save } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { BarChart } from '../components/Charts';
 import { useAuth } from '../context/AuthContext';
+import {
+  EmptyState,
+  GradientButton,
+  LoadingState,
+  PageHeader,
+  PremiumTable,
+  SectionHeader,
+  StatusBadge,
+} from '../components/EnterpriseUI';
 
 export function StudentHistoryPage() {
   const [history, setHistory] = useState([]);
@@ -11,28 +20,69 @@ export function StudentHistoryPage() {
     apiRequest('/student/history').then((res) => setHistory(res.history || []));
   }, []);
 
+  const columns = [
+    {
+      key: 'examination_title',
+      label: 'Examination',
+      render: (h) => <strong>{h.examination_title}</strong>,
+    },
+    {
+      key: 'category_name',
+      label: 'Category',
+      render: (h) => <StatusBadge variant="info">{h.category_name}</StatusBadge>,
+    },
+    {
+      key: 'obtained_marks',
+      label: 'Score',
+      render: (h) => `${h.obtained_marks} / ${h.total_marks}`,
+    },
+    {
+      key: 'percentage',
+      label: 'Percentage',
+      render: (h) => `${h.percentage}%`,
+    },
+    {
+      key: 'passed',
+      label: 'Status',
+      render: (h) => (
+        <StatusBadge variant={h.passed ? 'success' : 'danger'}>{h.passed ? 'PASS' : 'FAIL'}</StatusBadge>
+      ),
+    },
+    {
+      key: 'submitted_at',
+      label: 'Date',
+      render: (h) => new Date(h.submitted_at).toLocaleString(),
+    },
+    {
+      key: 'review',
+      label: 'Review',
+      sortable: false,
+      render: (h) => (
+        <Link to={`/student/results/${h.id}`} className="btn btn-secondary btn-sm">
+          View Details
+        </Link>
+      ),
+    },
+  ];
+
   return (
-    <div className="card">
-      <h1 className="card-title" style={{ fontSize: 22, marginBottom: 16 }}>Examination History</h1>
-      <div className="table-wrap">
-        <table className="table">
-          <thead><tr><th>Examination</th><th>Category</th><th>Score</th><th>Percentage</th><th>Status</th><th>Date</th><th>Review</th></tr></thead>
-          <tbody>
-            {history.length === 0 ? <tr><td colSpan={7}>No completed examinations yet.</td></tr> : history.map((h) => (
-              <tr key={h.id}>
-                <td><strong>{h.examination_title}</strong></td>
-                <td><span className="badge badge-blue">{h.category_name}</span></td>
-                <td>{h.obtained_marks} / {h.total_marks}</td>
-                <td>{h.percentage}%</td>
-                <td><span className={`badge ${h.passed ? 'badge-green' : 'badge-red'}`}>{h.passed ? 'PASS' : 'FAIL'}</span></td>
-                <td>{new Date(h.submitted_at).toLocaleString()}</td>
-                <td><Link to={`/student/results/${h.id}`} className="btn btn-secondary btn-sm">View Details</Link></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <>
+      <PageHeader
+        eyebrow="ASSESSMENT ARCHIVE"
+        title="Examination History"
+        subtitle="Review your completed assessments, scores, and detailed question explanations."
+      />
+      <section className="card">
+        <PremiumTable
+          columns={columns}
+          data={history}
+          pageSize={10}
+          searchPlaceholder="Search completed exams..."
+          emptyTitle="No completed examinations yet"
+          emptyDescription="Completed attempts will appear here once submitted."
+        />
+      </section>
+    </>
   );
 }
 
@@ -42,42 +92,59 @@ export function StudentAnalyticsPage() {
     apiRequest('/analytics/student').then(setData);
   }, []);
 
-  if (!data) return <div className="card">Loading personal analytics...</div>;
+  if (!data) return <LoadingState rows={5} label="Loading personal analytics..." />;
+
+  const topicColumns = [
+    {
+      key: 'category_name',
+      label: 'Technology',
+      render: (t) => <StatusBadge variant="info">{t.category_name}</StatusBadge>,
+    },
+    { key: 'topic_name', label: 'Topic' },
+    { key: 'total_questions', label: 'Questions' },
+    { key: 'correct_count', label: 'Correct' },
+    {
+      key: 'accuracy_percentage',
+      label: 'Accuracy',
+      render: (t) => (
+        <StatusBadge variant={Number(t.accuracy_percentage) < 60 ? 'danger' : 'success'}>
+          {t.accuracy_percentage}%
+        </StatusBadge>
+      ),
+    },
+  ];
 
   return (
-    <div>
-      <h1 style={{ margin: '0 0 18px', fontSize: 24, fontWeight: 800 }}>Personal Performance Analytics</h1>
-      <div className="grid-2" style={{ marginBottom: 20 }}>
-        <div className="card">
-          <h3 className="card-title" style={{ marginBottom: 14 }}>Performance by Language</h3>
-          <BarChart items={data.by_language} labelKey="category_name" valueKey="avg_percentage" />
-        </div>
-        <div className="card">
-          <h3 className="card-title" style={{ marginBottom: 14 }}>Accuracy by Difficulty</h3>
-          <BarChart items={data.by_difficulty} labelKey="difficulty" valueKey="accuracy_percentage" />
-        </div>
+    <>
+      <PageHeader
+        eyebrow="SKILL DIAGNOSTICS"
+        title="Personal Performance Analytics"
+        subtitle="Track your accuracy across programming languages, difficulty levels, and individual topics."
+      />
+
+      <div className="grid-2">
+        <section className="card">
+          <SectionHeader title="Performance by Language" />
+          <BarChart items={data.by_language} labelKey="category_name" valueKey="avg_percentage" unit="%" />
+        </section>
+        <section className="card">
+          <SectionHeader title="Accuracy by Difficulty" />
+          <BarChart items={data.by_difficulty} labelKey="difficulty" valueKey="accuracy_percentage" unit="%" />
+        </section>
       </div>
 
-      <div className="card">
-        <h3 className="card-title" style={{ marginBottom: 12 }}>Topic Mastery & Weak Topics</h3>
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>Language</th><th>Topic</th><th>Questions</th><th>Correct</th><th>Accuracy</th></tr></thead>
-            <tbody>
-              {data.by_topic.map((t, idx) => (
-                <tr key={idx}>
-                  <td><span className="badge badge-blue">{t.category_name}</span></td>
-                  <td>{t.topic_name}</td>
-                  <td>{t.total_questions}</td>
-                  <td>{t.correct_count}</td>
-                  <td><span className={`badge ${Number(t.accuracy_percentage) < 60 ? 'badge-red' : 'badge-green'}`}>{t.accuracy_percentage}%</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+      <section className="card">
+        <SectionHeader title="Topic Mastery & Weak Topics" />
+        <PremiumTable
+          columns={topicColumns}
+          data={data.by_topic || []}
+          pageSize={10}
+          rowKey={(t, idx) => `${t.category_name}-${t.topic_name}-${idx}`}
+          searchPlaceholder="Search topics..."
+          emptyTitle="No topic mastery data yet"
+        />
+      </section>
+    </>
   );
 }
 
@@ -97,30 +164,49 @@ export function StudentCertificatesPage() {
   }
 
   return (
-    <div>
-      <h1 style={{ margin: '0 0 18px', fontSize: 24, fontWeight: 800 }}>My Earned Certificates</h1>
-      <div className="grid-2">
-        {certs.length === 0 ? (
-          <div className="card">Complete an eligible examination with a passing score to earn your verified certificate.</div>
-        ) : certs.map((c) => (
-          <div className="card" key={c.id}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="badge badge-purple"><Award size={13} style={{ marginRight: 4 }} /> {c.category_name}</span>
-              <span className="badge badge-green">{c.percentage}%</span>
-            </div>
-            <h3 style={{ margin: '12px 0 6px' }}>{c.examination_title}</h3>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 14 }}>
-              <div>Certificate No: <strong>{c.certificate_number}</strong></div>
-              <div>Verification ID: <strong>{c.verification_id}</strong></div>
-              <div>Issued: {String(c.issued_at).slice(0, 10)}</div>
-            </div>
-            <button className="btn btn-primary btn-sm" onClick={() => openCertificate(c.id)}>
-              <Printer size={15} /> Print / Download PDF (PHP)
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
+    <>
+      <PageHeader
+        eyebrow="VERIFIED CREDENTIALS"
+        title="My Earned Certificates"
+        subtitle="Download or print official DSATM & RSR Technologies completion certificates."
+      />
+
+      {certs.length === 0 ? (
+        <EmptyState
+          icon={Award}
+          title="No Certificates Earned Yet"
+          description="Complete an eligible examination with a passing score to earn your verified certificate."
+        />
+      ) : (
+        <div className="grid-2">
+          {certs.map((c) => (
+            <article className="card" key={c.id}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <StatusBadge variant="purple">
+                  <Award size={13} /> {c.category_name}
+                </StatusBadge>
+                <StatusBadge variant="success">{c.percentage}%</StatusBadge>
+              </div>
+              <h3 className="heading-section" style={{ marginBottom: 8 }}>
+                {c.examination_title}
+              </h3>
+              <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 16, display: 'grid', gap: 4 }}>
+                <div>
+                  Certificate No: <strong>{c.certificate_number}</strong>
+                </div>
+                <div>
+                  Verification ID: <strong>{c.verification_id}</strong>
+                </div>
+                <div>Issued: {String(c.issued_at).slice(0, 10)}</div>
+              </div>
+              <GradientButton size="sm" onClick={() => openCertificate(c.id)}>
+                <Printer size={15} /> Print / Download PDF (PHP)
+              </GradientButton>
+            </article>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -130,23 +216,57 @@ export function StudentProfilePage() {
   const [phone, setPhone] = useState(user?.phone || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [msg, setMsg] = useState('');
+  const [saving, setSaving] = useState(false);
 
   async function handleSave(e) {
     e.preventDefault();
-    await apiRequest('/auth/profile', { method: 'PUT', body: { full_name: fullName, phone, bio } });
-    await reloadUser();
-    setMsg('Profile updated.');
+    setSaving(true);
+    try {
+      await apiRequest('/auth/profile', { method: 'PUT', body: { full_name: fullName, phone, bio } });
+      await reloadUser();
+      setMsg('Profile updated successfully.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
-    <form className="card" style={{ maxWidth: 620 }} onSubmit={handleSave}>
-      <h1 className="card-title" style={{ fontSize: 22, marginBottom: 14 }}>Personal Profile</h1>
-      {msg && <div className="badge badge-green" style={{ marginBottom: 12, padding: '8px 12px' }}>{msg}</div>}
-      <div className="field"><label>Full Name</label><input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} /></div>
-      <div className="field"><label>Email</label><input className="input" disabled value={user?.email || ''} /></div>
-      <div className="field"><label>Phone</label><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
-      <div className="field"><label>Bio</label><textarea className="textarea" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
-      <button className="btn btn-primary btn-sm">Update Profile</button>
-    </form>
+    <>
+      <PageHeader
+        eyebrow="CANDIDATE ACCOUNT"
+        title="Personal Profile"
+        subtitle="Keep your institutional contact details and profile summary up to date."
+      />
+      <form className="card" style={{ maxWidth: 660 }} onSubmit={handleSave}>
+        {msg && (
+          <div className="alert alert-success" style={{ marginBottom: 16 }}>
+            {msg}
+          </div>
+        )}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div className="field">
+            <label>Full Name</label>
+            <input className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Registered Email</label>
+            <input className="input" disabled value={user?.email || ''} />
+          </div>
+          <div className="field">
+            <label>Mobile Number</label>
+            <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </div>
+          <div className="field">
+            <label>Bio</label>
+            <textarea className="textarea" rows={3} value={bio} onChange={(e) => setBio(e.target.value)} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <GradientButton type="submit" size="sm" loading={saving}>
+              <Save size={15} /> Update Profile
+            </GradientButton>
+          </div>
+        </div>
+      </form>
+    </>
   );
 }

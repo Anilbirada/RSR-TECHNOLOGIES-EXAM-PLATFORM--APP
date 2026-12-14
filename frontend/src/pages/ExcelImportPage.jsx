@@ -1,11 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { FileSpreadsheet, CheckCircle2, AlertTriangle, History, Download, Check, Archive } from 'lucide-react';
+import {
+  AlertTriangle,
+  Archive,
+  Check,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  History,
+} from 'lucide-react';
 import { apiRequest, getToken } from '../services/api';
+import {
+  DashboardStatCard,
+  GradientButton,
+  PageHeader,
+  PremiumTable,
+  SecondaryButton,
+  SectionHeader,
+  StatusBadge,
+} from '../components/EnterpriseUI';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:5000/api/v1';
 
 export default function ExcelImportPage() {
-  const [tab, setTab] = useState('upload'); // upload | review | history
+  const [tab, setTab] = useState('upload');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [batches, setBatches] = useState([]);
@@ -70,7 +87,11 @@ export default function ExcelImportPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Import failed');
-      setMsg(data.already_imported ? data.message : `Approved & imported ${data.total_imported} questions (Batch ${data.batch_uid}).`);
+      setMsg(
+        data.already_imported
+          ? data.message
+          : `Approved & imported ${data.total_imported} questions (Batch ${data.batch_uid}).`
+      );
       setPreview(null);
       setFile(null);
       loadMeta();
@@ -105,7 +126,9 @@ export default function ExcelImportPage() {
         options: editingItem.options,
       },
     });
-    setMsg(`Question #${editingItem.source_question_no || editingItem.id} approved and moved to active Question Bank.`);
+    setMsg(
+      `Question #${editingItem.source_question_no || editingItem.id} approved and moved to active Question Bank.`
+    );
     setEditingItem(null);
     loadMeta();
   }
@@ -119,34 +142,45 @@ export default function ExcelImportPage() {
   }
 
   return (
-    <div>
-      <div className="card-header">
-        <div>
-          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800 }}>Excel Question Bank Integration</h1>
-          <p style={{ margin: '4px 0 0', color: 'var(--text-secondary)', fontSize: 14 }}>
-            Upload .xlsx / .xls / .csv workbooks, inspect worksheets, validate answers, and manage flagged/unmapped questions
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button className={`btn btn-sm ${tab === 'upload' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('upload')}>
-            <FileSpreadsheet size={15} /> Import Workbook
-          </button>
-          <button className={`btn btn-sm ${tab === 'review' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('review')}>
-            <AlertTriangle size={15} /> Review Queue ({reviewQueue.length})
-          </button>
-          <button className={`btn btn-sm ${tab === 'history' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('history')}>
-            <History size={15} /> Import History ({batches.length})
-          </button>
-        </div>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="WORKBOOK PIPELINE"
+        title="Excel Question Bank Integration"
+        subtitle="Upload .xlsx, .xls, or .csv workbooks, inspect worksheets, validate answer keys, and resolve flagged questions."
+        actions={
+          <>
+            <button
+              type="button"
+              className={`btn btn-sm ${tab === 'upload' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setTab('upload')}
+            >
+              <FileSpreadsheet size={15} /> Import Workbook
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${tab === 'review' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setTab('review')}
+            >
+              <AlertTriangle size={15} /> Review Queue ({reviewQueue.length})
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${tab === 'history' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => setTab('history')}
+            >
+              <History size={15} /> Import History ({batches.length})
+            </button>
+          </>
+        }
+      />
 
-      {msg && <div className="badge badge-green" style={{ marginBottom: 14, padding: '8px 14px' }}>{msg}</div>}
-      {err && <div className="badge badge-red" style={{ marginBottom: 14, padding: '8px 14px' }}>{err}</div>}
+      {msg && <div className="alert alert-success">{msg}</div>}
+      {err && <div className="alert alert-danger">{err}</div>}
 
       {tab === 'upload' && (
-        <div>
-          <form className="card" style={{ marginBottom: 20 }} onSubmit={handlePreview}>
-            <h3 className="card-title" style={{ marginBottom: 12 }}>Step 1: Upload & Inspect Excel Workbook (.xlsx, .xls, .csv)</h3>
+        <>
+          <form className="card" onSubmit={handlePreview}>
+            <SectionHeader title="Step 1: Upload & Inspect Excel Workbook (.xlsx, .xls, .csv)" />
             <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
               <input
                 type="file"
@@ -156,161 +190,196 @@ export default function ExcelImportPage() {
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
                 required
               />
-              <button className="btn btn-primary btn-sm" disabled={busy || !file}>
-                {busy ? 'Analyzing Workbook...' : 'Inspect & Validate Workbook'}
-              </button>
+              <GradientButton type="submit" size="sm" disabled={!file} loading={busy}>
+                Inspect & Validate Workbook
+              </GradientButton>
             </div>
           </form>
 
           {preview && (
-            <div className="card">
-              <div className="card-header">
-                <h3 className="card-title">Step 2: Validation Summary — {preview.summary.filename}</h3>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-secondary btn-sm" onClick={downloadValidationReport}><Download size={14} /> Validation Report</button>
-                  <button className="btn btn-primary btn-sm" disabled={busy} onClick={handleApprove}><CheckCircle2 size={15} /> Approve & Import to DB</button>
-                </div>
-              </div>
+            <>
+              <section className="grid-kpi">
+                <DashboardStatCard
+                  label="Worksheets"
+                  value={preview.summary.total_worksheets}
+                  icon={FileSpreadsheet}
+                  tone="blue"
+                />
+                <DashboardStatCard
+                  label="Total Detected"
+                  value={preview.summary.total_detected}
+                  icon={FileSpreadsheet}
+                  tone="purple"
+                />
+                <DashboardStatCard
+                  label="Valid Questions"
+                  value={preview.summary.total_valid}
+                  icon={CheckCircle2}
+                  tone="emerald"
+                />
+                <DashboardStatCard
+                  label="Flagged / Review"
+                  value={(preview.summary.total_flagged || 0) + (preview.summary.total_duplicates || 0)}
+                  icon={AlertTriangle}
+                  tone="amber"
+                />
+              </section>
 
-              <div className="grid-kpi">
-                <div className="kpi-card"><div className="kpi-label">Worksheets</div><div className="kpi-value">{preview.summary.total_worksheets}</div></div>
-                <div className="kpi-card"><div className="kpi-label">Detected</div><div className="kpi-value">{preview.summary.total_detected}</div></div>
-                <div className="kpi-card"><div className="kpi-label">Valid</div><div className="kpi-value">{preview.summary.total_valid}</div></div>
-                <div className="kpi-card"><div className="kpi-label">Duplicates</div><div className="kpi-value">{preview.summary.total_duplicates}</div></div>
-                <div className="kpi-card"><div className="kpi-label">Flagged</div><div className="kpi-value">{preview.summary.total_flagged}</div></div>
-                <div className="kpi-card"><div className="kpi-label">Unmapped</div><div className="kpi-value">{preview.summary.total_unmapped}</div></div>
-              </div>
-
-              <h4 style={{ marginBottom: 8 }}>Detected Questions Preview (First 25 Rows)</h4>
-              <div className="table-wrap">
-                <table className="table">
-                  <thead><tr><th>No.</th><th>Sheet / Row</th><th>Category</th><th>Statement</th><th>Correct</th><th>Status</th></tr></thead>
-                  <tbody>
-                    {preview.questions.slice(0, 25).map((q, idx) => (
-                      <tr key={idx}>
-                        <td>#{q.source_question_no}</td>
-                        <td>{q.source_worksheet} (R{q.source_row_number})</td>
-                        <td><span className="badge badge-blue">{q.mapped_category_name}</span></td>
-                        <td>{q.statement}</td>
-                        <td><strong>{q.correct_option || '-'}</strong></td>
-                        <td>
-                          {q.flags.length > 0 ? (
-                            <span className="badge badge-red">{q.flags.join('; ')}</span>
-                          ) : q.is_duplicate ? (
-                            <span className="badge badge-amber">Duplicate</span>
-                          ) : (
-                            <span className="badge badge-green">{q.review_status}</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+              <section className="card">
+                <SectionHeader
+                  title="Step 2: Validation Summary & Approval"
+                  subtitle={`File: ${preview.summary.filename}`}
+                  actions={
+                    <>
+                      <SecondaryButton size="sm" onClick={downloadValidationReport}>
+                        <Download size={15} /> Validation Report (JSON)
+                      </SecondaryButton>
+                      <GradientButton size="sm" onClick={handleApprove} loading={busy}>
+                        <Check size={15} /> Approve & Import Questions
+                      </GradientButton>
+                    </>
+                  }
+                />
+                <PremiumTable
+                  columns={[
+                    { key: 'source_worksheet', label: 'Worksheet' },
+                    { key: 'category_name', label: 'Category', render: (q) => <StatusBadge variant="info">{q.category_name || 'Unmapped'}</StatusBadge> },
+                    { key: 'statement', label: 'Question Statement', render: (q) => (q.statement || '').slice(0, 90) },
+                    {
+                      key: 'validation_status',
+                      label: 'Status',
+                      render: (q) => (
+                        <StatusBadge variant={q.validation_status === 'valid' ? 'success' : 'warning'}>
+                          {q.validation_status || 'valid'}
+                        </StatusBadge>
+                      ),
+                    },
+                  ]}
+                  data={preview.questions || []}
+                  pageSize={10}
+                  searchPlaceholder="Filter previewed questions..."
+                />
+              </section>
+            </>
           )}
-        </div>
+        </>
       )}
 
       {tab === 'review' && (
-        <div className="card">
-          <h3 className="card-title" style={{ marginBottom: 14 }}>Flagged & Unmapped Questions Requiring Administrator Review</h3>
-
-          {editingItem && (
-            <form className="card" style={{ marginBottom: 20, borderColor: '#2563eb' }} onSubmit={saveReviewResolution}>
-              <h4 style={{ margin: '0 0 12px' }}>Edit & Approve Question #{editingItem.source_question_no || editingItem.id} (Row {editingItem.source_row_number})</h4>
-              <div className="form-grid">
-                <div className="field">
-                  <label>Target Programming Category</label>
-                  <select className="select" value={editingItem.category_id} onChange={(e) => setEditingItem({ ...editingItem, category_id: Number(e.target.value) })}>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="field"><label>Statement</label><textarea className="textarea" rows={2} value={editingItem.statement} onChange={(e) => setEditingItem({ ...editingItem, statement: e.target.value })} /></div>
-              {(editingItem.options || []).map((opt, idx) => (
-                <div key={opt.id} style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 8 }}>
-                  <input
-                    type="radio"
-                    name="correct_opt"
-                    checked={Boolean(opt.is_correct)}
-                    onChange={() => {
-                      const next = editingItem.options.map((o, i) => ({ ...o, is_correct: i === idx ? 1 : 0 }));
-                      setEditingItem({ ...editingItem, options: next });
-                    }}
-                  />
-                  <span className="badge badge-gray">{opt.option_label}</span>
-                  <input
-                    className="input"
-                    value={opt.option_text}
-                    onChange={(e) => {
-                      const next = [...editingItem.options];
-                      next[idx] = { ...next[idx], option_text: e.target.value };
-                      setEditingItem({ ...editingItem, options: next });
-                    }}
-                  />
-                </div>
-              ))}
-              <div className="field"><label>Explanation</label><textarea className="textarea" rows={2} value={editingItem.explanation || ''} onChange={(e) => setEditingItem({ ...editingItem, explanation: e.target.value })} /></div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className="btn btn-primary btn-sm"><Check size={14} /> Approve Question</button>
-                <button className="btn btn-secondary btn-sm" type="button" onClick={() => setEditingItem(null)}>Cancel</button>
-              </div>
-            </form>
-          )}
-
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Q.No</th><th>Source</th><th>Excel Label</th><th>Statement</th><th>Issue / Status</th><th>Actions</th></tr></thead>
-              <tbody>
-                {reviewQueue.map((q) => (
-                  <tr key={q.id}>
-                    <td>#{q.source_question_no || q.id}</td>
-                    <td style={{ fontSize: 12 }}>{q.source_worksheet} R{q.source_row_number}</td>
-                    <td><span className="badge badge-purple">{q.source_category_label || q.category_name}</span></td>
-                    <td style={{ maxWidth: 360 }}>{q.statement}</td>
-                    <td>
-                      <span className={`badge ${q.review_status === 'flagged' ? 'badge-red' : 'badge-amber'}`}>{q.review_status}</span>
-                      {q.review_notes && <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 4 }}>{q.review_notes}</div>}
-                    </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button className="btn btn-primary btn-sm" onClick={() => setEditingItem(q)}>Review / Fix</button>
-                        <button className="btn btn-secondary btn-sm" onClick={() => archiveReviewQuestion(q.id)}><Archive size={13} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <section className="card">
+          <SectionHeader
+            title="Flagged & Unmapped Questions Review Queue"
+            subtitle="Inspect incomplete or unmapped questions before moving them to the active Question Bank."
+          />
+          <PremiumTable
+            columns={[
+              { key: 'source_worksheet', label: 'Source Sheet' },
+              { key: 'statement', label: 'Statement', render: (q) => (q.statement || '').slice(0, 90) },
+              {
+                key: 'review_notes',
+                label: 'Flags',
+                render: (q) => <StatusBadge variant="warning">{q.review_notes || 'Needs Review'}</StatusBadge>,
+              },
+              {
+                key: 'actions',
+                label: 'Actions',
+                sortable: false,
+                render: (q) => (
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <SecondaryButton size="sm" onClick={() => setEditingItem({ ...q })}>
+                      Review & Approve
+                    </SecondaryButton>
+                    <button
+                      type="button"
+                      className="btn btn-danger btn-sm"
+                      onClick={() => archiveReviewQuestion(q.id)}
+                    >
+                      <Archive size={14} /> Archive
+                    </button>
+                  </div>
+                ),
+              },
+            ]}
+            data={reviewQueue}
+            pageSize={10}
+            emptyTitle="Review queue is empty"
+            emptyDescription="All imported questions have been validated and resolved."
+          />
+        </section>
       )}
 
       {tab === 'history' && (
-        <div className="card">
-          <h3 className="card-title" style={{ marginBottom: 12 }}>Excel Import Batch History</h3>
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Batch UID</th><th>Filename</th><th>Detected</th><th>Valid</th><th>Imported</th><th>Flagged</th><th>Unmapped</th><th>Date</th></tr></thead>
-              <tbody>
-                {batches.map((b) => (
-                  <tr key={b.id}>
-                    <td><strong>{b.batch_uid}</strong></td>
-                    <td>{b.filename}</td>
-                    <td>{b.total_detected}</td>
-                    <td>{b.total_valid}</td>
-                    <td><span className="badge badge-green">{b.total_imported}</span></td>
-                    <td><span className="badge badge-red">{b.total_flagged}</span></td>
-                    <td><span className="badge badge-amber">{b.total_unmapped}</span></td>
-                    <td>{new Date(b.created_at).toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <section className="card">
+          <SectionHeader title="Excel Import Batch History" />
+          <PremiumTable
+            columns={[
+              { key: 'batch_uid', label: 'Batch ID', render: (b) => <span className="mono">{b.batch_uid}</span> },
+              { key: 'filename', label: 'Filename' },
+              { key: 'total_imported', label: 'Imported' },
+              { key: 'total_flagged', label: 'Flagged' },
+              {
+                key: 'created_at',
+                label: 'Imported At',
+                render: (b) => new Date(b.created_at).toLocaleString(),
+              },
+            ]}
+            data={batches}
+            pageSize={10}
+            emptyTitle="No import batches yet"
+          />
+        </section>
+      )}
+
+      {editingItem && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true">
+          <div className="modal-card">
+            <h3 className="heading-section" style={{ marginBottom: 14 }}>
+              Resolve Flagged Question
+            </h3>
+            <form onSubmit={saveReviewResolution} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="field">
+                <label>Category</label>
+                <select
+                  className="select"
+                  value={editingItem.category_id || ''}
+                  onChange={(e) => setEditingItem({ ...editingItem, category_id: Number(e.target.value) })}
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label>Question Statement</label>
+                <textarea
+                  className="textarea"
+                  value={editingItem.statement || ''}
+                  onChange={(e) => setEditingItem({ ...editingItem, statement: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label>Explanation</label>
+                <textarea
+                  className="textarea"
+                  value={editingItem.explanation || ''}
+                  onChange={(e) => setEditingItem({ ...editingItem, explanation: e.target.value })}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                <SecondaryButton size="sm" onClick={() => setEditingItem(null)}>
+                  Cancel
+                </SecondaryButton>
+                <GradientButton type="submit" size="sm">
+                  <Check size={15} /> Approve & Move to Bank
+                </GradientButton>
+              </div>
+            </form>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

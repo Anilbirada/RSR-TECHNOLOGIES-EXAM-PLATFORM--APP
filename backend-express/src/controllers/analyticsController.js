@@ -1,6 +1,10 @@
 const { mysqlPool, pgPool } = require('../config/db');
 const { reconcilePendingAnalytics } = require('../services/analyticsSyncService');
 const { callPhpEndpoint } = require('../services/phpBridgeService');
+const {
+  getInstitutionalAnalytics,
+  getIndividualStudentReport,
+} = require('../services/institutionalReportService');
 
 async function getDashboardOverview(req, res) {
   try {
@@ -248,21 +252,68 @@ async function triggerSync(req, res) {
   }
 }
 
+async function getInstitutionalDashboard(req, res) {
+  try {
+    const data = await getInstitutionalAnalytics(req.user, {
+      examination_id: req.query.examination_id,
+      department_id: req.query.department_id,
+      batch_id: req.query.batch_id,
+      student_id: req.query.student_id,
+      date_from: req.query.date_from,
+      date_to: req.query.date_to,
+      institution_id: req.query.institution_id,
+    });
+    return res.json(data);
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load institutional analytics', details: err.message });
+  }
+}
+
+async function getStudentDetailedReport(req, res) {
+  try {
+    const studentId = Number(req.params.studentId);
+    if (!studentId) return res.status(400).json({ error: 'Invalid studentId' });
+    const report = await getIndividualStudentReport(req.user, studentId, req.query.examination_id);
+    if (!report) return res.status(404).json({ error: 'Student report not found in your authorized scope' });
+    return res.json(report);
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load student performance report', details: err.message });
+  }
+}
+
 async function exportReportViaPhp(req, res) {
   try {
     const format = req.query.format === 'html' ? 'html' : 'csv';
-    const type = req.query.type || 'institution';
+    const type = req.query.type || 'complete_exam';
     const instId = req.user.role === 'super_admin' ? (req.query.institution_id || '') : req.user.institution_id;
 
+    const analytics = await getInstitutionalAnalytics(req.user, {
+      examination_id: req.query.examination_id,
+      department_id: req.query.department_id,
+      batch_id: req.query.batch_id,
+      student_id: req.query.student_id,
+      date_from: req.query.date_from,
+      date_to: req.query.date_to,
+      institution_id: instId || undefined,
+    });
+
+    let individualReport = null;
+    if (type === 'individual' && req.query.student_id) {
+      individualReport = await getIndividualStudentReport(
+        req.user,
+        Number(req.query.student_id),
+        req.query.examination_id || analytics.examination?.id
+      );
+    }
+
     const result = await callPhpEndpoint('/api/reports/generate.php', {
-      method: 'GET',
-      query: {
-        type,
+      method: 'POST',
+      body: {
+        report_type: type,
         format,
-        institution_id: instId,
-        batch_id: req.query.batch_id || '',
-        category_name: req.query.category_name || '',
-        student_id: req.query.student_id || '',
+        generated_by: req.user.full_name || req.user.email,
+        analytics,
+        individual_report: individualReport,
       },
     });
 
@@ -283,6 +334,8 @@ module.exports = {
   getStudentAnalytics,
   getLeaderboard,
   getBatchAndDepartmentAnalytics,
+  getInstitutionalDashboard,
+  getStudentDetailedReport,
   triggerSync,
   exportReportViaPhp,
 };

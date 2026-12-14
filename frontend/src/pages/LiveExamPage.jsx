@@ -1,9 +1,23 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Clock, Flag, ChevronLeft, ChevronRight, CheckCircle, Eraser, AlertTriangle } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eraser,
+  Flag,
+} from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import RSRBrandLogo from '../components/RSRBrandLogo';
+import {
+  ConfirmationDialog,
+  GradientButton,
+  LoadingState,
+  SecondaryButton,
+  StatusBadge,
+} from '../components/EnterpriseUI';
 
 export default function LiveExamPage() {
   const { attemptId } = useParams();
@@ -16,6 +30,7 @@ export default function LiveExamPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [violationWarning, setViolationWarning] = useState('');
   const [error, setError] = useState('');
@@ -46,16 +61,17 @@ export default function LiveExamPage() {
   }, [loadSession]);
 
   const handleSubmit = useCallback(async () => {
+    setSubmitting(true);
     try {
       await apiRequest(`/attempts/${attemptId}/submit`, { method: 'POST' });
       navigate(`/student/results/${attemptId}`, { replace: true });
     } catch (err) {
       setError(err.message);
       setConfirmOpen(false);
+      setSubmitting(false);
     }
   }, [attemptId, navigate]);
 
-  // Countdown timer synced with server remaining_seconds
   useEffect(() => {
     if (!session) return undefined;
     const timer = setInterval(() => {
@@ -71,7 +87,6 @@ export default function LiveExamPage() {
     return () => clearInterval(timer);
   }, [session, handleSubmit]);
 
-  // Track visibility, fullscreen exit, focus loss & clipboard rules for controlled exams
   useEffect(() => {
     if (!session) return undefined;
     const isMaster = session.attempt?.is_master_exam;
@@ -80,21 +95,43 @@ export default function LiveExamPage() {
       if (isMaster) {
         apiRequest('/controlled/violations', {
           method: 'POST',
-          body: { examination_id: session.attempt.examination_id, attempt_id: Number(attemptId), event_type: eventType },
-        }).then((res) => {
-          setViolationWarning(`Warning (${res.violation_count}): ${eventType.replace(/_/g, ' ')} recorded.`);
-          if (res.auto_submitted) navigate(`/student/results/${attemptId}`, { replace: true });
-        }).catch(() => {});
+          body: {
+            examination_id: session.attempt.examination_id,
+            attempt_id: Number(attemptId),
+            event_type: eventType,
+          },
+        })
+          .then((res) => {
+            setViolationWarning(`Warning (${res.violation_count}): ${eventType.replace(/_/g, ' ')} recorded.`);
+            if (res.auto_submitted) navigate(`/student/results/${attemptId}`, { replace: true });
+          })
+          .catch(() => {});
       } else {
-        apiRequest(`/attempts/${attemptId}/activity`, { method: 'POST', body: { event_type: eventType } }).catch(() => {});
+        apiRequest(`/attempts/${attemptId}/activity`, {
+          method: 'POST',
+          body: { event_type: eventType },
+        }).catch(() => {});
       }
     };
 
-    const onVis = () => { if (document.hidden) logViolation('TAB_SWITCH'); };
-    const onFs = () => { if (isMaster && !document.fullscreenElement) logViolation('FULLSCREEN_EXIT'); };
-    const onBlur = () => { if (isMaster) logViolation('WINDOW_BLUR'); };
-    const onCopyPaste = (e) => { if (isMaster) { e.preventDefault(); logViolation('CLIPBOARD_BLOCKED'); } };
-    const onCtx = (e) => { if (isMaster) e.preventDefault(); };
+    const onVis = () => {
+      if (document.hidden) logViolation('TAB_SWITCH');
+    };
+    const onFs = () => {
+      if (isMaster && !document.fullscreenElement) logViolation('FULLSCREEN_EXIT');
+    };
+    const onBlur = () => {
+      if (isMaster) logViolation('WINDOW_BLUR');
+    };
+    const onCopyPaste = (e) => {
+      if (isMaster) {
+        e.preventDefault();
+        logViolation('CLIPBOARD_BLOCKED');
+      }
+    };
+    const onCtx = (e) => {
+      if (isMaster) e.preventDefault();
+    };
 
     document.addEventListener('visibilitychange', onVis);
     document.addEventListener('fullscreenchange', onFs);
@@ -112,8 +149,22 @@ export default function LiveExamPage() {
     };
   }, [attemptId, session, navigate]);
 
-  if (error) return <div className="card badge-red" style={{ margin: 24 }}>{error}</div>;
-  if (!session) return <div className="card" style={{ margin: 24 }}>Loading secure examination environment...</div>;
+  if (error) {
+    return (
+      <div style={{ padding: 28 }}>
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      </div>
+    );
+  }
+  if (!session) {
+    return (
+      <div style={{ padding: 28, maxWidth: 960, margin: '0 auto' }}>
+        <LoadingState rows={6} label="Loading secure examination environment..." />
+      </div>
+    );
+  }
 
   const questions = session.questions || [];
   const currentQ = questions[currentIndex];
@@ -144,7 +195,9 @@ export default function LiveExamPage() {
   function toggleOption(optionId) {
     const prevIds = currentAns.selected_option_ids || [];
     const nextIds = isMulti
-      ? (prevIds.includes(optionId) ? prevIds.filter((id) => id !== optionId) : [...prevIds, optionId])
+      ? prevIds.includes(optionId)
+        ? prevIds.filter((id) => id !== optionId)
+        : [...prevIds, optionId]
       : [optionId];
     persistAnswer(currentQ.id, nextIds, currentAns.is_marked_review);
   }
@@ -168,78 +221,129 @@ export default function LiveExamPage() {
 
   const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
   const secs = String(remainingSeconds % 60).padStart(2, '0');
+  const answeredCount = questions.filter((q) => (answers[q.id]?.selected_option_ids || []).length > 0).length;
 
   return (
-    <div style={{ padding: 20, maxWidth: 1360, margin: '0 auto' }}>
-      <header className="card" style={{ marginBottom: 18, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <RSRBrandLogo variant="compact" height={32} />
-          <div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <span className="badge badge-blue">{session.attempt.category_name}</span>
-              <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Student: {user?.full_name}</span>
+    <div className="exam-shell">
+      <header className="exam-topbar">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0 }}>
+          <RSRBrandLogo compact size="sm" />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <StatusBadge variant="info">{session.attempt.category_name}</StatusBadge>
+              <span style={{ fontSize: 13.5, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                Candidate: {user?.full_name}
+              </span>
             </div>
-            <h1 style={{ margin: '6px 0 0', fontSize: 20, fontWeight: 800 }}>{session.attempt.examination_title}</h1>
+            <h1 style={{ fontSize: 19, fontWeight: 800, margin: '4px 0 0', color: 'var(--text-primary)' }}>
+              {session.attempt.examination_title}
+            </h1>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div style={{ textAlign: 'right', fontSize: 13 }}>
-            <div>Total Questions: <strong>{questions.length}</strong></div>
-            <div>Max Marks: <strong>{session.attempt.total_marks}</strong></div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', textAlign: 'right' }}>
+            <div>
+              Answered: <strong>{answeredCount}</strong> / {questions.length}
+            </div>
+            <div>
+              Max Marks: <strong>{session.attempt.total_marks}</strong>
+            </div>
           </div>
+
           <div
-            className="badge"
             style={{
-              padding: '10px 16px', fontSize: 16, fontWeight: 800,
-              background: remainingSeconds < 120 ? '#fee2e2' : '#eef2ff',
-              color: remainingSeconds < 120 ? '#b91c1c' : '#312e81',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '10px 18px',
+              borderRadius: 12,
+              fontSize: 17,
+              fontWeight: 800,
+              fontFamily: 'var(--font-mono)',
+              background: remainingSeconds <= 300 ? '#fee2e2' : '#eff6ff',
+              color: remainingSeconds <= 300 ? '#b91c1c' : '#1d4ed8',
+              border: `1.5px solid ${remainingSeconds <= 300 ? '#fca5a5' : '#bfdbfe'}`,
             }}
+            aria-live="polite"
           >
-            <Clock size={18} style={{ marginRight: 6 }} /> {mins}:{secs}
+            <Clock size={18} />
+            <span>
+              {mins}:{secs}
+            </span>
           </div>
-          <button className="btn btn-danger" onClick={() => setConfirmOpen(true)}>Submit Exam</button>
+
+          <button type="button" className="btn btn-danger btn-sm" onClick={() => setConfirmOpen(true)}>
+            Submit Exam
+          </button>
         </div>
       </header>
 
       <div className="exam-layout">
-        <section className="card">
+        <section className="exam-question-card">
           {violationWarning && (
-            <div className="badge badge-red" style={{ width: '100%', padding: '8px 12px', borderRadius: 8, marginBottom: 12 }}>
-              {violationWarning}
+            <div className="alert alert-danger" style={{ marginBottom: 14 }}>
+              <AlertTriangle size={18} />
+              <span>{violationWarning}</span>
             </div>
           )}
+
           {remainingSeconds > 0 && remainingSeconds <= 900 && (
             <div
-              className={`badge ${remainingSeconds <= 60 ? 'badge-red' : 'badge-amber'}`}
-              style={{ width: '100%', padding: '8px 12px', borderRadius: 8, marginBottom: 12 }}
+              className={`alert ${remainingSeconds <= 60 ? 'alert-danger' : 'alert-warning'}`}
+              style={{ marginBottom: 14 }}
             >
-              {remainingSeconds <= 60
-                ? 'Final Warning: Less than 1 minute remaining! Exam will auto-submit at 00:00.'
-                : remainingSeconds <= 300
-                ? 'Time Alert: Less than 5 minutes remaining.'
-                : 'Time Reminder: Less than 15 minutes remaining.'}
+              <Clock size={18} />
+              <span>
+                {remainingSeconds <= 60
+                  ? 'Final Warning: Less than 1 minute remaining! Exam will auto-submit at 00:00.'
+                  : remainingSeconds <= 300
+                  ? 'Time Alert: Less than 5 minutes remaining.'
+                  : 'Time Reminder: Less than 15 minutes remaining.'}
+              </span>
             </div>
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 10,
+              marginBottom: 16,
+              paddingBottom: 12,
+              borderBottom: '1px solid var(--border-light)',
+            }}
+          >
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span className="badge badge-purple">
+              <StatusBadge variant="purple">
                 QUESTION {String(currentIndex + 1).padStart(2, '0')} / {questions.length}
-              </span>
-              {currentQ.category_name && <span className="badge badge-blue">{currentQ.category_name}</span>}
-              <span className="badge badge-gray">{currentQ.difficulty} &bull; {currentQ.marks} Mark</span>
+              </StatusBadge>
+              {currentQ.category_name && <StatusBadge variant="info">{currentQ.category_name}</StatusBadge>}
+              <StatusBadge variant="neutral">
+                {currentQ.difficulty} • {currentQ.marks} Mark
+              </StatusBadge>
             </div>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{saving ? 'Auto-saving...' : 'Saved'}</span>
+            <span style={{ fontSize: 13.5, fontWeight: 600, color: saving ? 'var(--primary)' : 'var(--success)' }}>
+              {saving ? 'Auto-saving...' : 'Answer Saved'}
+            </span>
           </div>
 
-          <h2 style={{ fontSize: 17, margin: '0 0 10px' }}>{currentQ.title}</h2>
-          <p style={{ fontSize: 15, margin: '0 0 14px', whiteSpace: 'pre-wrap' }}>{currentQ.statement}</p>
+          <h2 className="heading-section" style={{ marginBottom: 10 }}>
+            {currentQ.title}
+          </h2>
+          <p style={{ fontSize: 16.5, lineHeight: 1.65, margin: '0 0 16px', whiteSpace: 'pre-wrap', color: 'var(--text-primary)' }}>
+            {currentQ.statement}
+          </p>
 
           {currentQ.code_snippet && (
-            <pre className="code-block"><code>{currentQ.code_snippet}</code></pre>
+            <pre className="code-block">
+              <code>{currentQ.code_snippet}</code>
+            </pre>
           )}
 
-          <div style={{ marginTop: 16 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 18 }}>
             {currentQ.options.map((opt) => {
               const selected = (currentAns.selected_option_ids || []).includes(opt.id);
               return (
@@ -249,47 +353,68 @@ export default function LiveExamPage() {
                     name={`q_${currentQ.id}`}
                     checked={selected}
                     onChange={() => toggleOption(opt.id)}
+                    style={{ marginTop: 4 }}
                   />
-                  <span><strong>{opt.option_label}.</strong> {opt.option_text}</span>
+                  <span>
+                    <strong style={{ marginRight: 6 }}>{opt.option_label}.</strong>
+                    {opt.option_text}
+                  </span>
                 </label>
               );
             })}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--border-light)' }}>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button className="btn btn-secondary btn-sm" disabled={currentIndex === 0} onClick={() => goToQuestion(currentIndex - 1)}>
-                <ChevronLeft size={15} /> Previous
-              </button>
-              <button className="btn btn-secondary btn-sm" onClick={() => persistAnswer(currentQ.id, [], false)}>
-                <Eraser size={15} /> Clear Answer
-              </button>
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={() => persistAnswer(currentQ.id, currentAns.selected_option_ids || [], !currentAns.is_marked_review)}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 12,
+              marginTop: 24,
+              paddingTop: 18,
+              borderTop: '1px solid var(--border-light)',
+            }}
+          >
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <SecondaryButton
+                size="sm"
+                disabled={currentIndex === 0}
+                onClick={() => goToQuestion(currentIndex - 1)}
               >
-                <Flag size={15} /> {currentAns.is_marked_review ? 'Unmark Review' : 'Mark for Review'}
-              </button>
+                <ChevronLeft size={16} /> Previous
+              </SecondaryButton>
+              <SecondaryButton size="sm" onClick={() => persistAnswer(currentQ.id, [], false)}>
+                <Eraser size={16} /> Clear Answer
+              </SecondaryButton>
+              <SecondaryButton
+                size="sm"
+                onClick={() =>
+                  persistAnswer(currentQ.id, currentAns.selected_option_ids || [], !currentAns.is_marked_review)
+                }
+              >
+                <Flag size={16} /> {currentAns.is_marked_review ? 'Unmark Review' : 'Mark for Review'}
+              </SecondaryButton>
             </div>
 
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                className="btn btn-primary btn-sm"
-                disabled={currentIndex === questions.length - 1}
-                onClick={() => goToQuestion(currentIndex + 1)}
-              >
-                Save & Next <ChevronRight size={15} />
-              </button>
-            </div>
+            <GradientButton
+              size="sm"
+              disabled={currentIndex === questions.length - 1}
+              onClick={() => goToQuestion(currentIndex + 1)}
+            >
+              Save & Next <ChevronRight size={16} />
+            </GradientButton>
           </div>
         </section>
 
-        <aside className="card">
-          <h3 className="card-title" style={{ marginBottom: 14 }}>Question Palette</h3>
+        <aside className="card" style={{ padding: 20 }}>
+          <h3 className="heading-card" style={{ marginBottom: 14 }}>
+            Question Palette
+          </h3>
           <div className="palette-grid" style={{ marginBottom: 18 }}>
             {questions.map((q, idx) => (
               <button
                 key={q.id}
+                type="button"
                 className={`palette-btn ${getPaletteState(q.id)} ${idx === currentIndex ? 'current' : ''}`}
                 onClick={() => goToQuestion(idx)}
               >
@@ -298,33 +423,35 @@ export default function LiveExamPage() {
             ))}
           </div>
 
-          <div style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
-            <div><span className="badge badge-green">Green</span> Answered</div>
-            <div><span className="badge badge-red">Red</span> Not Answered (Visited)</div>
-            <div><span className="badge badge-purple">Purple</span> Marked for Review</div>
-            <div><span className="badge badge-blue">Blue</span> Answered &amp; Marked</div>
-            <div><span className="badge badge-gray">Gray</span> Not Visited</div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: 8,
+              fontSize: 12.5,
+              color: 'var(--text-secondary)',
+              paddingTop: 14,
+              borderTop: '1px solid var(--border-light)',
+            }}
+          >
+            <div>🟢 Answered</div>
+            <div>🟡 Marked Review</div>
+            <div>🟣 Ans + Review</div>
+            <div>🔴 Visited / Unanswered</div>
           </div>
         </aside>
       </div>
 
-      {confirmOpen && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.55)', display: 'grid', placeItems: 'center', zIndex: 60 }}>
-          <div className="card" style={{ maxWidth: 420, width: '90%' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-              <AlertTriangle color="#d97706" />
-              <h3 className="card-title">Confirm Final Submission</h3>
-            </div>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
-              Once submitted, answers are locked and evaluated by the server. Are you sure you want to submit?
-            </p>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
-              <button className="btn btn-secondary btn-sm" onClick={() => setConfirmOpen(false)}>Continue Exam</button>
-              <button className="btn btn-primary btn-sm" onClick={handleSubmit}><CheckCircle size={15} /> Submit Now</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmationDialog
+        open={confirmOpen}
+        title="Submit Final Examination?"
+        message={`You have answered ${answeredCount} out of ${questions.length} questions. Once submitted, you cannot change your answers.`}
+        confirmLabel="Yes, Submit Examination"
+        variant="danger"
+        loading={submitting}
+        onConfirm={handleSubmit}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

@@ -1,197 +1,341 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Building2, Users, BookOpen, FileCheck2, BarChart3,
-  Award, Bell, LogOut, Menu, X, ShieldCheck, Settings, ClipboardList, FileSpreadsheet
+  Award,
+  BarChart3,
+  Bell,
+  BookOpen,
+  Building2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  FileSpreadsheet,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  ShieldAlert,
+  ShieldCheck,
+  UserCheck,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import RSRBrandLogo from '../components/RSRBrandLogo';
+import { NotificationCard, StatusBadge } from '../components/EnterpriseUI';
+
+function buildNavGroups(role) {
+  if (role === 'student') {
+    return [
+      {
+        id: 'student-core',
+        label: 'Examination Portal',
+        items: [
+          { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
+          { to: '/student/exams', label: 'Assigned Exams', icon: ClipboardCheck },
+          { to: '/student/history', label: 'Exam History', icon: History },
+        ],
+      },
+      {
+        id: 'student-growth',
+        label: 'Performance & Credentials',
+        items: [
+          { to: '/student/analytics', label: 'Analytics', icon: BarChart3 },
+          { to: '/student/certificates', label: 'Certificates', icon: Award },
+          { to: '/student/profile', label: 'My Profile', icon: UserCheck },
+        ],
+      },
+    ];
+  }
+
+  const homePath = role === 'mentor' ? '/mentor' : '/admin';
+  const groups = [
+    {
+      id: 'overview',
+      label: 'Command Center',
+      items: [
+        { to: homePath, label: 'Dashboard', icon: LayoutDashboard, end: true },
+        { to: '/admin/control-room', label: 'Control Room (180)', icon: ShieldCheck },
+      ],
+    },
+    {
+      id: 'assessment',
+      label: 'Assessment & Content',
+      items: [
+        { to: '/questions', label: 'Question Bank', icon: BookOpen },
+        { to: '/excel-import', label: 'Excel Import', icon: FileSpreadsheet },
+        { to: '/exams', label: 'Examinations', icon: ClipboardCheck },
+      ],
+    },
+    {
+      id: 'insights',
+      label: 'Analytics & Governance',
+      items: [
+        { to: '/analytics', label: 'Analytics & Reports', icon: BarChart3 },
+        ...(role === 'super_admin' || role === 'institution_admin'
+          ? [{ to: '/admin/institutions', label: 'Institutions & Users', icon: Building2 }]
+          : [{ to: '/admin/users', label: 'Assigned Students', icon: UserCheck }]),
+        ...(role === 'super_admin'
+          ? [{ to: '/admin/audit', label: 'Audit & Settings', icon: ShieldAlert }]
+          : []),
+      ],
+    },
+  ];
+  return groups;
+}
+
+const ROLE_LABELS = {
+  super_admin: 'Super Administrator',
+  institution_admin: 'Institution Admin',
+  mentor: 'Mentor / Faculty',
+  student: 'Student',
+};
 
 export default function DashboardLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState({
+    overview: true,
+    assessment: true,
+    insights: true,
+    'student-core': true,
+    'student-growth': true,
+  });
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
 
-  async function loadNotifications() {
-    try {
-      const data = await apiRequest('/notifications');
-      setNotifications(data.notifications || []);
-      setUnreadCount(data.unread_count || 0);
-    } catch {
-      // ignore transient errors
-    }
-  }
+  const navGroups = useMemo(() => buildNavGroups(user?.role), [user?.role]);
 
   useEffect(() => {
-    loadNotifications();
+    let mounted = true;
+    apiRequest('/notifications')
+      .then((res) => {
+        if (mounted && Array.isArray(res.notifications)) {
+          setNotifications(res.notifications);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  async function markAllRead() {
-    await apiRequest('/notifications/read-all', { method: 'PUT' });
-    loadNotifications();
-  }
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  const navByRole = {
-    super_admin: [
-      { to: '/admin', label: 'Platform Overview', icon: LayoutDashboard, end: true },
-      { to: '/admin/institutions', label: 'Institutions & Depts', icon: Building2 },
-      { to: '/admin/users', label: 'Users & Mentors', icon: Users },
-      { to: '/questions', label: 'Question Bank', icon: BookOpen },
-      { to: '/excel-import', label: 'Excel Import & Review', icon: FileSpreadsheet },
-      { to: '/exams', label: 'Examinations', icon: FileCheck2 },
-      { to: '/admin/control-room', label: 'Live Control Room', icon: ShieldCheck },
-      { to: '/analytics', label: 'Analytics & Reports', icon: BarChart3 },
-      { to: '/admin/audit', label: 'Audit Logs & Settings', icon: ShieldCheck },
-    ],
-    institution_admin: [
-      { to: '/admin', label: 'Institution Overview', icon: LayoutDashboard, end: true },
-      { to: '/admin/institutions', label: 'Depts & Batches', icon: Building2 },
-      { to: '/admin/users', label: 'Students & Mentors', icon: Users },
-      { to: '/questions', label: 'Question Bank', icon: BookOpen },
-      { to: '/excel-import', label: 'Excel Import & Review', icon: FileSpreadsheet },
-      { to: '/exams', label: 'Examinations', icon: FileCheck2 },
-      { to: '/admin/control-room', label: 'Live Control Room', icon: ShieldCheck },
-      { to: '/analytics', label: 'Analytics & Reports', icon: BarChart3 },
-    ],
-    mentor: [
-      { to: '/mentor', label: 'Mentor Overview', icon: LayoutDashboard, end: true },
-      { to: '/questions', label: 'Question Bank', icon: BookOpen },
-      { to: '/excel-import', label: 'Excel Import & Review', icon: FileSpreadsheet },
-      { to: '/exams', label: 'Examinations', icon: FileCheck2 },
-      { to: '/admin/control-room', label: 'Live Control Room', icon: ShieldCheck },
-      { to: '/admin/users', label: 'Assigned Students', icon: Users },
-      { to: '/analytics', label: 'Performance & Reports', icon: BarChart3 },
-    ],
-    student: [
-      { to: '/student', label: 'Dashboard', icon: LayoutDashboard, end: true },
-      { to: '/student/exams', label: 'My Examinations', icon: ClipboardList },
-      { to: '/student/history', label: 'History & Results', icon: FileCheck2 },
-      { to: '/student/analytics', label: 'Performance Analytics', icon: BarChart3 },
-      { to: '/student/certificates', label: 'Certificates', icon: Award },
-      { to: '/student/profile', label: 'My Profile', icon: Settings },
-    ],
+  const toggleGroup = (id) => {
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const navItems = navByRole[user?.role] || [];
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   return (
-    <div className="app-shell">
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main Navigation">
-        <div className="brand-box" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-            <RSRBrandLogo height={30} maxWidth={168} />
-            <button
-              className="btn btn-secondary btn-sm mobile-menu-btn"
-              onClick={() => setSidebarOpen(false)}
-              aria-label="Close navigation"
-            >
-              <X size={16} />
-            </button>
+    <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
+      {/* Mobile Backdrop */}
+      {mobileOpen && (
+        <div
+          onClick={() => setMobileOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(15, 23, 42, 0.4)',
+            zIndex: 25,
+          }}
+        />
+      )}
+
+      {/* White Enterprise Sidebar */}
+      <aside className={`sidebar ${mobileOpen ? 'open' : ''}`} aria-label="Main navigation">
+        <div className="sidebar-header">
+          <div className="sidebar-brand-stack">
+            <RSRBrandLogo compact={collapsed} size={collapsed ? 'sm' : 'md'} />
+            {!collapsed && (
+              <div className="sidebar-dsatm-pill">
+                <img src="/assets/dsatm-crest.png" alt="DSATM Crest" />
+                <span>DSATM • Assessment Portal</span>
+              </div>
+            )}
           </div>
-          <div>
-            <div className="brand-title">RSR TECH EXAM</div>
-            <div className="brand-sub">{user?.role?.replace('_', ' ')}</div>
-          </div>
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+          </button>
         </div>
 
-        <nav className="nav-list">
-          {navItems.map((item) => {
-            const Icon = item.icon;
+        <nav className="sidebar-nav">
+          {navGroups.map((group) => {
+            const isOpen = openGroups[group.id] !== false;
             return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-              >
-                <Icon size={18} />
-                <span>{item.label}</span>
-              </NavLink>
+              <div key={group.id} className="nav-group">
+                {!collapsed && (
+                  <button
+                    type="button"
+                    className="nav-group-header"
+                    onClick={() => toggleGroup(group.id)}
+                    aria-expanded={isOpen}
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown
+                      size={14}
+                      style={{
+                        transform: isOpen ? 'rotate(0deg)' : 'rotate(-90deg)',
+                        transition: 'transform 0.2s ease',
+                      }}
+                    />
+                  </button>
+                )}
+                {(collapsed || isOpen) &&
+                  group.items.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.end}
+                        className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                        onClick={() => setMobileOpen(false)}
+                        title={collapsed ? item.label : undefined}
+                      >
+                        <Icon size={19} />
+                        {!collapsed && <span>{item.label}</span>}
+                      </NavLink>
+                    );
+                  })}
+              </div>
             );
           })}
         </nav>
 
-        <div style={{ borderTop: '1px solid var(--border-light)', paddingTop: 14, marginTop: 12 }}>
-          <div style={{ fontSize: 13, fontWeight: 700 }}>{user?.full_name}</div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 10 }}>{user?.email}</div>
+        <div className="sidebar-footer">
+          {!collapsed && (
+            <div style={{ marginBottom: 10 }}>
+              <div style={{ fontWeight: 700, fontSize: 14.5, color: 'var(--text-primary)' }}>
+                {user?.full_name || 'Authenticated User'}
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-muted)', wordBreak: 'break-all' }}>
+                {user?.email}
+              </div>
+            </div>
+          )}
           <button
+            type="button"
             className="btn btn-secondary btn-sm"
             style={{ width: '100%' }}
-            onClick={() => { logout(); navigate('/login'); }}
+            onClick={handleLogout}
           >
-            <LogOut size={15} /> Sign Out
+            <LogOut size={16} />
+            {!collapsed && <span>Sign Out</span>}
           </button>
         </div>
       </aside>
 
+      {/* Main Content Area */}
       <div className="main-area">
         <header className="topbar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="topbar-left">
             <button
-              className="btn btn-secondary btn-sm mobile-menu-btn"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation"
+              type="button"
+              className="btn btn-ghost btn-sm mobile-only"
+              onClick={() => setMobileOpen((o) => !o)}
+              aria-label="Toggle navigation menu"
             >
-              <Menu size={18} />
+              {mobileOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
-            <RSRBrandLogo variant="compact" height={28} />
-            <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {user?.institution_name || 'RSR Technologies • DSATM Assessment Platform'}
-            </span>
+            <div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>
+                RSR TECH EXAM
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                Dayananda Sagar Academy of Technology and Management
+              </div>
+            </div>
           </div>
 
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
-            <NavLink to="/verify-certificate" className="btn btn-secondary btn-sm">
-              <Award size={15} /> Verify Certificate
-            </NavLink>
+          <div className="topbar-right">
+            <StatusBadge variant="purple" dot>
+              {ROLE_LABELS[user?.role] || user?.role}
+            </StatusBadge>
 
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => setNotifOpen((o) => !o)}
-              aria-label="Notifications"
-            >
-              <Bell size={16} />
-              {unreadCount > 0 && <span className="badge badge-purple">{unreadCount}</span>}
-            </button>
-
-            {notifOpen && (
-              <div
-                className="card"
-                style={{
-                  position: 'absolute', right: 0, top: 48, width: 340, maxHeight: 400,
-                  overflowY: 'auto', zIndex: 50, boxShadow: 'var(--shadow-lg)', padding: 16,
-                }}
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setNotifOpen((o) => !o)}
+                aria-label="Notifications"
               >
-                <div className="card-header" style={{ marginBottom: 10 }}>
-                  <h4 className="card-title">Notifications</h4>
-                  <button className="btn btn-secondary btn-sm" onClick={markAllRead}>Mark all read</button>
-                </div>
-                {notifications.length === 0 ? (
-                  <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>No notifications yet.</p>
-                ) : (
-                  notifications.map((n) => (
-                    <div
-                      key={n.id}
-                      style={{
-                        padding: '10px 8px',
-                        borderBottom: '1px solid var(--border-light)',
-                        background: n.is_read ? 'transparent' : '#eff6ff',
-                        borderRadius: 8,
-                        marginBottom: 4,
-                      }}
-                    >
-                      <div style={{ fontSize: 13, fontWeight: 700 }}>{n.title}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{n.message}</div>
-                    </div>
-                  ))
+                <Bell size={17} />
+                {unreadCount > 0 && (
+                  <span
+                    style={{
+                      background: 'var(--danger)',
+                      color: '#fff',
+                      borderRadius: 999,
+                      padding: '1px 6px',
+                      fontSize: 11,
+                      fontWeight: 800,
+                    }}
+                  >
+                    {unreadCount}
+                  </span>
                 )}
-              </div>
-            )}
+              </button>
+
+              {notifOpen && (
+                <div
+                  className="card"
+                  style={{
+                    position: 'absolute',
+                    right: 0,
+                    top: 'calc(100% + 10px)',
+                    width: 340,
+                    maxHeight: 400,
+                    overflowY: 'auto',
+                    padding: 16,
+                    zIndex: 50,
+                    boxShadow: 'var(--shadow-lg)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <strong style={{ fontSize: 15 }}>Notifications</strong>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setNotifOpen(false)}
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {notifications.length === 0 ? (
+                      <div style={{ fontSize: 13.5, color: 'var(--text-muted)', padding: '12px 0' }}>
+                        You are all caught up.
+                      </div>
+                    ) : (
+                      notifications.slice(0, 6).map((n) => (
+                        <NotificationCard
+                          key={n.id}
+                          title={n.title || 'Platform Notice'}
+                          message={n.message}
+                          time={n.created_at ? new Date(n.created_at).toLocaleString() : ''}
+                          unread={!n.is_read}
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -199,9 +343,16 @@ export default function DashboardLayout() {
           <Outlet />
         </main>
 
-        <footer style={{ padding: '14px 28px', borderTop: '1px solid var(--border-light)', background: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, fontSize: 12.5, color: 'var(--text-muted)' }}>
-          <RSRBrandLogo height={24} maxWidth={135} />
-          <span>RSR TECH EXAM &bull; Powered by RSR Technologies &bull; Dayananda Sagar Academy of Technology and Management</span>
+        <footer className="enterprise-footer">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <RSRBrandLogo compact size="sm" />
+            <span>
+              <strong>RSR TECHNOLOGIES</strong> • Intelligent Programming Assessment Platform
+            </span>
+          </div>
+          <div>
+            DSATM Institutional Portal • HTML5 • CSS3 • JS • React • Express • PHP • MySQL • PostgreSQL
+          </div>
         </footer>
       </div>
     </div>

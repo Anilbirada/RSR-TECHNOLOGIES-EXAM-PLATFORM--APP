@@ -99,6 +99,8 @@ router.get('/analytics/overview', authenticate, authorizeRoles('super_admin', 'i
 router.get('/analytics/student', authenticate, analyticsCtrl.getStudentAnalytics);
 router.get('/analytics/leaderboard', authenticate, analyticsCtrl.getLeaderboard);
 router.get('/analytics/batches-departments', authenticate, authorizeRoles('super_admin', 'institution_admin', 'mentor'), analyticsCtrl.getBatchAndDepartmentAnalytics);
+router.get('/analytics/institutional', authenticate, authorizeRoles('super_admin', 'institution_admin', 'mentor'), analyticsCtrl.getInstitutionalDashboard);
+router.get('/analytics/student-report/:studentId', authenticate, authorizeRoles('super_admin', 'institution_admin', 'mentor'), analyticsCtrl.getStudentDetailedReport);
 router.post('/analytics/sync', authenticate, authorizeRoles('super_admin', 'institution_admin'), analyticsCtrl.triggerSync);
 router.get('/reports/export', authenticate, authorizeRoles('super_admin', 'institution_admin', 'mentor'), analyticsCtrl.exportReportViaPhp);
 
